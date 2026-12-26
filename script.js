@@ -1,1462 +1,1417 @@
-(() => {
-"use strict";
+/* =========================================================
+   OSASCO CHIC — SCRIPT PRINCIPAL
+   Modo de teste local: sem Supabase e sem cobrança real
+========================================================= */
 
-/* =========================================
-   CONFIGURAÇÃO
-========================================= */
-
-const SUPABASE_URL = "COLOQUE_A_URL_DO_SEU_PROJETO";
-const SUPABASE_ANON_KEY = "COLOQUE_SUA_CHAVE_ANON";
+const $ = (selector, parent = document) => parent.querySelector(selector);
+const $$ = (selector, parent = document) => [...parent.querySelectorAll(selector)];
 
 const WHATSAPP = "551145650990";
 const DELIVERY_FEE = 8;
-const CART_KEY = "carrinho_osasco-chic-956fb6";
-const ORDER_KEY = "osasco_chic_active_order";
 
-/* =========================================
-   PRODUTOS
-========================================= */
+const CART_KEY = "osasco_chic_cart";
+const ORDERS_KEY = "osasco_chic_test_orders";
+const ACTIVE_ORDER_KEY = "osasco_chic_active_order";
+const REVIEWS_KEY = "osasco_chic_reviews";
 
-const products = [
-    {
-        id: 1,
-        name: "Chic Classic Burger",
-        category: "Hambúrgueres",
-        price: 36,
-        description: "Hambúrguer artesanal, queijo especial, alface, tomate e molho da casa.",
-        image: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=700&q=85"
-    },
-    {
-        id: 2,
-        name: "Osasco Trufado",
-        category: "Hambúrgueres",
-        price: 44,
-        description: "Blend artesanal, queijo cremoso e toque especial de molho trufado.",
-        image: "https://images.unsplash.com/photo-1553979459-d2229ba7433b?auto=format&fit=crop&w=700&q=85"
-    },
-    {
-        id: 3,
-        name: "Chic Crispy Chicken",
-        category: "Hambúrgueres",
-        price: 34,
-        description: "Frango crocante, pão artesanal e molho especial.",
-        image: "https://images.unsplash.com/photo-1606755962773-d324e0a13086?auto=format&fit=crop&w=700&q=85"
-    },
-    {
-        id: 4,
-        name: "Batata Rústica com Alecrim",
-        category: "Acompanhamentos",
-        price: 22,
-        description: "Batatas rústicas douradas com alecrim e temperos especiais.",
-        image: "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=700&q=85"
-    },
-    {
-        id: 5,
-        name: "Onion Rings Crocantes",
-        category: "Acompanhamentos",
-        price: 24,
-        description: "Anéis de cebola empanados e crocantes.",
-        image: "https://images.unsplash.com/photo-1639024471283-03518883512d?auto=format&fit=crop&w=700&q=85"
-    },
-    {
-        id: 6,
-        name: "Refrigerante Lata",
-        category: "Bebidas",
-        price: 7.5,
-        description: "Refrigerante em lata gelado.",
-        image: "https://images.unsplash.com/photo-1581636625402-29b2a704ef13?auto=format&fit=crop&w=700&q=85"
-    },
-    {
-        id: 7,
-        name: "Água Mineral com Gás",
-        category: "Bebidas",
-        price: 5,
-        description: "Água mineral com gás.",
-        image: "https://images.unsplash.com/photo-1606168094336-48f2057b7b6c?auto=format&fit=crop&w=700&q=85"
-    }
+const ITENS = [
+  {
+    id: 1,
+    name: "Chic Classic Burger",
+    description: "Pão brioche, hambúrguer artesanal, queijo, alface, tomate e molho especial.",
+    category: "Hambúrgueres",
+    price: 36,
+    image: ""
+  },
+  {
+    id: 2,
+    name: "Osasco Trufado",
+    description: "Hambúrguer artesanal, queijo, cebola caramelizada e maionese trufada.",
+    category: "Hambúrgueres",
+    price: 44,
+    image: ""
+  },
+  {
+    id: 3,
+    name: "Chic Crispy Chicken",
+    description: "Frango crocante, queijo, alface fresca e molho especial da casa.",
+    category: "Hambúrgueres",
+    price: 34,
+    image: ""
+  },
+  {
+    id: 4,
+    name: "Batata Rústica com Alecrim",
+    description: "Batatas douradas e crocantes com toque de alecrim.",
+    category: "Acompanhamentos",
+    price: 22,
+    image: ""
+  },
+  {
+    id: 5,
+    name: "Onion Rings Crocantes",
+    description: "Anéis de cebola empanados e crocantes.",
+    category: "Acompanhamentos",
+    price: 24,
+    image: ""
+  },
+  {
+    id: 6,
+    name: "Refrigerante Lata",
+    description: "Bebida gelada em lata.",
+    category: "Bebidas",
+    price: 7.5,
+    image: ""
+  },
+  {
+    id: 7,
+    name: "Água Mineral com Gás",
+    description: "Água mineral gaseificada.",
+    category: "Bebidas",
+    price: 5,
+    image: ""
+  }
 ];
 
-/* =========================================
-   ELEMENTOS E ESTADO
-========================================= */
+const ORDER_STATUSES = [
+  "recebido",
+  "preparando",
+  "enviado",
+  "entregue"
+];
 
-const $ = selector => document.querySelector(selector);
+const STATUS_LABELS = {
+  recebido: "Pedido recebido",
+  preparando: "Em preparação",
+  enviado: "Saiu para entrega",
+  entregue: "Pedido entregue"
+};
 
-let cart = [];
-let selectedCategory = "all";
-let currentOrder = null;
-let supabase = null;
-let orderSubscription = null;
-let selectedRating = 0;
-let supabaseReady = false;
-let revealObserver = null;
+let cart = readStorage(CART_KEY, []);
+let activeOrder = null;
+let selectedRating = 5;
+let selectedCategory = "Todos";
+let lastOrderMessage = "";
+let scrollTicking = false;
 
-const reduceMotion = window.matchMedia(
-    "(prefers-reduced-motion: reduce)"
-).matches;
+/* =========================================================
+   UTILITÁRIOS
+========================================================= */
 
-const money = value =>
-    Number(value || 0).toLocaleString("pt-BR", {
-        style: "currency",
-        currency: "BRL"
-    });
-
-const escapeHTML = value =>
-    String(value ?? "").replace(/[&<>"']/g, char => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#039;"
-    })[char]);
-
-function show(element) {
-    if (element) element.classList.add("active");
-    lockBody();
+function readStorage(key, fallback) {
+  try {
+    const value = localStorage.getItem(key);
+    return value ? JSON.parse(value) : fallback;
+  } catch {
+    return fallback;
+  }
 }
 
-function hide(element) {
-    if (element) element.classList.remove("active");
-    lockBody();
+function saveStorage(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (error) {
+    console.error("Não foi possível salvar os dados:", error);
+  }
 }
 
-function lockBody() {
-    const opened =
-        $(".cart-drawer")?.classList.contains("active") ||
-        $("#paymentModalOverlay")?.classList.contains("active") ||
-        $("#orderTrackingOverlay")?.classList.contains("active") ||
-        $("#reviewModalOverlay")?.classList.contains("active");
-
-    document.body.classList.toggle("no-scroll", !!opened);
+function money(value) {
+  return Number(value || 0).toLocaleString("pt-BR", {
+    style: "currency",
+    currency: "BRL"
+  });
 }
 
-/* =========================================
-   ANIMAÇÃO DE PROGRESSO DA PÁGINA
-========================================= */
-
-function initializeProgressBar() {
-    if (document.querySelector(".page-progress")) return;
-
-    const bar = document.createElement("div");
-    bar.className = "page-progress";
-
-    bar.style.cssText = `
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 0%;
-        height: 3px;
-        background: linear-gradient(90deg, #b98b43, #f3d69b);
-        z-index: 99999;
-        pointer-events: none;
-        transition: width .12s ease;
-    `;
-
-    document.body.appendChild(bar);
-
-    let ticking = false;
-
-    window.addEventListener("scroll", () => {
-        if (ticking) return;
-
-        ticking = true;
-
-        requestAnimationFrame(() => {
-            const scrollable =
-                document.documentElement.scrollHeight -
-                window.innerHeight;
-
-            const progress = scrollable > 0
-                ? (window.scrollY / scrollable) * 100
-                : 0;
-
-            bar.style.width = `${Math.min(100, progress)}%`;
-            ticking = false;
-        });
-    }, { passive: true });
+function escapeHTML(value = "") {
+  return String(value).replace(/[&<>"']/g, character => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[character]);
 }
 
-/* =========================================
-   SUPABASE
-========================================= */
+function generateId() {
+  if (window.crypto && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
 
-function loadSupabase() {
-    return new Promise((resolve, reject) => {
-        if (window.supabase?.createClient) {
-            resolve(window.supabase);
-            return;
-        }
-
-        const script = document.createElement("script");
-        script.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
-
-        script.onload = () => {
-            if (window.supabase?.createClient) {
-                resolve(window.supabase);
-            } else {
-                reject(new Error("Biblioteca Supabase não encontrada."));
-            }
-        };
-
-        script.onerror = () =>
-            reject(new Error("Não foi possível carregar o Supabase."));
-
-        document.head.appendChild(script);
-    });
-}
-
-async function initializeSupabase() {
-    if (
-        SUPABASE_URL.includes("COLOQUE_") ||
-        SUPABASE_ANON_KEY.includes("COLOQUE_")
-    ) {
-        console.warn("Configure a URL e a chave pública do Supabase.");
-        return false;
-    }
-
-    try {
-        const library = await loadSupabase();
-
-        supabase = library.createClient(
-            SUPABASE_URL,
-            SUPABASE_ANON_KEY
-        );
-
-        supabaseReady = true;
-        return true;
-    } catch (error) {
-        console.error("Supabase:", error);
-        return false;
-    }
-}
-
-/* =========================================
-   ANIMAÇÃO DE BOTÕES
-========================================= */
-
-function buttonFeedback(button, successText = "Adicionado ✓") {
-    if (!button) return;
-
-    const originalText = button.textContent;
-
-    button.classList.add("button-pressed");
-    button.setAttribute("aria-live", "polite");
-
-    if (reduceMotion) {
-        button.textContent = successText;
-    } else {
-        button.textContent = successText;
-    }
-
-    button.classList.add("button-success");
-
-    setTimeout(() => {
-        button.classList.remove("button-pressed", "button-success");
-        button.textContent = originalText;
-    }, 1000);
-}
-
-function animateBadge() {
-    const badge = $("#cartBadge");
-
-    if (!badge || reduceMotion) return;
-
-    badge.classList.remove("badge-bounce");
-
-    void badge.offsetWidth;
-
-    badge.classList.add("badge-bounce");
-
-    setTimeout(() => {
-        badge.classList.remove("badge-bounce");
-    }, 500);
-}
-
-/* =========================================
-   CARRINHO
-========================================= */
-
-function loadCart() {
-    try {
-        const saved = JSON.parse(localStorage.getItem(CART_KEY));
-
-        cart = Array.isArray(saved)
-            ? saved.filter(item =>
-                item &&
-                Number.isFinite(Number(item.id)) &&
-                Number.isFinite(Number(item.price)) &&
-                Number(item.quantity) > 0
-            )
-            : [];
-    } catch {
-        cart = [];
-    }
-
-    renderCart();
+  return "CHIC-" + Date.now().toString(36).toUpperCase();
 }
 
 function saveCart() {
-    localStorage.setItem(CART_KEY, JSON.stringify(cart));
-    renderCart();
+  saveStorage(CART_KEY, cart);
 }
 
-function addToCart(id, button = null) {
-    const product = products.find(item => item.id === id);
-    if (!product) return;
+function getProduct(id) {
+  return ITENS.find(item => item.id === Number(id));
+}
 
-    const existing = cart.find(item => item.id === id);
+function getCartQuantity() {
+  return cart.reduce((total, item) => total + item.quantity, 0);
+}
 
-    if (existing) {
-        existing.quantity++;
-    } else {
-        cart.push({
-            ...product,
-            quantity: 1
-        });
-    }
+function getSubtotal() {
+  return cart.reduce((total, item) => {
+    const product = getProduct(item.id);
+    return total + (product ? product.price * item.quantity : 0);
+  }, 0);
+}
 
-    saveCart();
-    animateBadge();
+function getDeliveryFee() {
+  const orderType = $("#orderType")?.value;
+  return orderType === "retirada" ? 0 : DELIVERY_FEE;
+}
 
-    if (button) {
-        buttonFeedback(button);
-    }
+function getTotal() {
+  return getSubtotal() + (cart.length ? getDeliveryFee() : 0);
+}
 
-    openCart();
+function notify(message) {
+  let toast = $("#siteToast");
+
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.id = "siteToast";
+    toast.className = "site-toast";
+    document.body.appendChild(toast);
+  }
+
+  toast.textContent = message;
+  toast.classList.add("active");
+
+  clearTimeout(notify.timeout);
+  notify.timeout = setTimeout(() => {
+    toast.classList.remove("active");
+  }, 2600);
+}
+
+/* =========================================================
+   MENU E PRODUTOS
+========================================================= */
+
+function renderCategories() {
+  const container = $("#categoryFilters");
+  if (!container) return;
+
+  const categories = [
+    "Todos",
+    ...new Set(ITENS.map(item => item.category))
+  ];
+
+  container.innerHTML = categories.map(category => `
+    <button
+      type="button"
+      class="category-filter ${category === selectedCategory ? "active" : ""}"
+      data-category="${escapeHTML(category)}"
+    >
+      ${escapeHTML(category)}
+    </button>
+  `).join("");
+
+  $$(".category-filter", container).forEach(button => {
+    button.addEventListener("click", () => {
+      selectedCategory = button.dataset.category;
+      renderCategories();
+      renderMenu();
+    });
+  });
+}
+
+function renderMenu() {
+  const grid = $("#menuGrid");
+  if (!grid) return;
+
+  const products = selectedCategory === "Todos"
+    ? ITENS
+    : ITENS.filter(item => item.category === selectedCategory);
+
+  if (!products.length) {
+    grid.innerHTML = "<p>Nenhum produto encontrado.</p>";
+    return;
+  }
+
+  grid.innerHTML = products.map(item => `
+    <article class="menu-card" data-product-id="${item.id}">
+      <div class="menu-card-image">
+        ${
+          item.image
+            ? `<img src="${escapeHTML(item.image)}" alt="${escapeHTML(item.name)}" loading="lazy">`
+            : `<div class="product-image-placeholder">
+                <span>OSASCO</span>
+                <strong>CHIC</strong>
+              </div>`
+        }
+      </div>
+
+      <div class="menu-card-content">
+        <span class="menu-card-category">${escapeHTML(item.category)}</span>
+        <h3>${escapeHTML(item.name)}</h3>
+        <p>${escapeHTML(item.description)}</p>
+
+        <div class="menu-card-bottom">
+          <strong>${money(item.price)}</strong>
+          <button
+            type="button"
+            class="btn-add-cart"
+            data-add="${item.id}"
+            aria-label="Adicionar ${escapeHTML(item.name)} ao carrinho"
+          >
+            <span>Adicionar</span>
+            <span aria-hidden="true">+</span>
+          </button>
+        </div>
+      </div>
+    </article>
+  `).join("");
+
+  $$("[data-add]", grid).forEach(button => {
+    button.addEventListener("click", () => {
+      addToCart(Number(button.dataset.add), button);
+    });
+  });
+
+  observeRevealElements();
+}
+
+function addToCart(id, button) {
+  const product = getProduct(id);
+  if (!product) return;
+
+  const existing = cart.find(item => item.id === id);
+
+  if (existing) {
+    existing.quantity += 1;
+  } else {
+    cart.push({ id, quantity: 1 });
+  }
+
+  saveCart();
+  renderCart();
+
+  if (button) {
+    button.classList.add("added");
+    button.innerHTML = "<span>Adicionado</span><span>✓</span>";
+
+    setTimeout(() => {
+      button.classList.remove("added");
+      button.innerHTML = "<span>Adicionar</span><span>+</span>";
+    }, 1100);
+  }
+
+  animateCartBadge();
+  notify("Adicionado ao carrinho!");
 }
 
 function changeQuantity(id, amount) {
-    const item = cart.find(product => product.id === id);
-    if (!item) return;
+  const item = cart.find(product => product.id === id);
+  if (!item) return;
 
-    item.quantity += amount;
+  item.quantity += amount;
 
-    if (item.quantity <= 0) {
-        cart = cart.filter(product => product.id !== id);
-    }
+  if (item.quantity <= 0) {
+    cart = cart.filter(product => product.id !== id);
+  }
 
-    saveCart();
+  saveCart();
+  renderCart();
 }
 
 function removeFromCart(id) {
-    cart = cart.filter(item => item.id !== id);
-    saveCart();
-}
-
-function cartSubtotal() {
-    return cart.reduce(
-        (total, item) => total + item.price * item.quantity,
-        0
-    );
-}
-
-function cartCount() {
-    return cart.reduce((total, item) => total + item.quantity, 0);
+  cart = cart.filter(item => item.id !== id);
+  saveCart();
+  renderCart();
 }
 
 function renderCart() {
-    const list = $("#cartItemsList");
-    const empty = $("#cartEmptyMsg");
-    const summary = $("#cartFooterSummary");
+  cart = cart.filter(item =>
+    getProduct(item.id) && Number(item.quantity) > 0
+  );
 
-    if (!list) return;
+  const list = $("#cartItemsList");
+  const empty = $("#cartEmptyMsg");
+  const footer = $("#cartFooterSummary");
 
-    const count = cartCount();
-    const subtotal = cartSubtotal();
+  const quantity = getCartQuantity();
+  const subtotal = getSubtotal();
 
-    list.innerHTML = cart.map(item => `
-        <div class="cart-item">
-            <div>
-                <h4>${escapeHTML(item.name)}</h4>
-                <p>${money(item.price)} cada</p>
-
-                <div class="quantity-controls">
-                    <button type="button"
-                        data-minus="${item.id}"
-                        aria-label="Diminuir quantidade">−</button>
-
-                    <span>${item.quantity}</span>
-
-                    <button type="button"
-                        data-plus="${item.id}"
-                        aria-label="Aumentar quantidade">+</button>
-                </div>
-            </div>
-
-            <div>
-                <strong>${money(item.price * item.quantity)}</strong>
-
-                <button type="button"
-                    data-remove="${item.id}">
-                    Remover
-                </button>
-            </div>
-        </div>
-    `).join("");
-
-    if (empty) empty.style.display = count ? "none" : "block";
-    if (summary) summary.style.display = count ? "block" : "none";
-
-    const subtotalElement = $("#cartSubtotal");
-    const badge = $("#cartBadge");
-    const mobileCount = $("#mobileCartCount");
-    const mobileTotal = $("#mobileCartTotal");
-
-    if (subtotalElement) subtotalElement.textContent = money(subtotal);
-    if (badge) badge.textContent = count;
-
-    if (mobileCount) {
-        mobileCount.textContent =
-            `${count} ${count === 1 ? "item" : "itens"}`;
-    }
-
-    if (mobileTotal) {
-        mobileTotal.textContent = money(subtotal);
-    }
-
-    $("#mobileCartBar")?.classList.toggle("active", count > 0);
-}
-
-/* =========================================
-   CARDÁPIO
-========================================= */
-
-function renderMenu() {
-    const grid = $("#menuGrid");
-    if (!grid) return;
-
-    const filtered = products.filter(product =>
-        selectedCategory === "all" ||
-        product.category === selectedCategory
-    );
-
-    const renderCards = () => {
-        grid.innerHTML = filtered.map(product => `
-            <article class="menu-card" data-reveal>
-                <div class="menu-card-image">
-                    <img
-                        src="${escapeHTML(product.image)}"
-                        alt="${escapeHTML(product.name)}"
-                        loading="lazy"
-                    >
-                </div>
-
-                <div class="menu-card-content">
-                    <h3>${escapeHTML(product.name)}</h3>
-
-                    <p>${escapeHTML(product.description)}</p>
-
-                    <div class="menu-card-footer">
-                        <strong class="menu-card-price">
-                            ${money(product.price)}
-                        </strong>
-
-                        <button
-                            class="btn btn-primary btn-sm"
-                            type="button"
-                            data-add="${product.id}"
-                        >
-                            Adicionar
-                        </button>
-                    </div>
-                </div>
-            </article>
-        `).join("");
-
-        observeReveals();
-    };
-
-    if (document.startViewTransition && !reduceMotion) {
-        document.startViewTransition(renderCards);
+  if (list) {
+    if (!cart.length) {
+      list.innerHTML = "";
     } else {
-        renderCards();
+      list.innerHTML = cart.map(item => {
+        const product = getProduct(item.id);
+        if (!product) return "";
+
+        return `
+          <article class="cart-item">
+            <div class="cart-item-info">
+              <h4>${escapeHTML(product.name)}</h4>
+              <span>${money(product.price)}</span>
+            </div>
+
+            <div class="cart-item-controls">
+              <button type="button" data-minus="${item.id}" aria-label="Diminuir quantidade">−</button>
+              <strong>${item.quantity}</strong>
+              <button type="button" data-plus="${item.id}" aria-label="Aumentar quantidade">+</button>
+            </div>
+
+            <button
+              type="button"
+              class="cart-remove"
+              data-remove="${item.id}"
+              aria-label="Remover ${escapeHTML(product.name)}"
+            >×</button>
+          </article>
+        `;
+      }).join("");
     }
+
+    $$("[data-minus]", list).forEach(button => {
+      button.addEventListener("click", () =>
+        changeQuantity(Number(button.dataset.minus), -1)
+      );
+    });
+
+    $$("[data-plus]", list).forEach(button => {
+      button.addEventListener("click", () =>
+        changeQuantity(Number(button.dataset.plus), 1)
+      );
+    });
+
+    $$("[data-remove]", list).forEach(button => {
+      button.addEventListener("click", () =>
+        removeFromCart(Number(button.dataset.remove))
+      );
+    });
+  }
+
+  if (empty) empty.hidden = quantity > 0;
+  if (footer) footer.hidden = quantity === 0;
+
+  if ($("#cartSubtotal")) {
+    $("#cartSubtotal").textContent = money(subtotal);
+  }
+
+  updateCartBadges();
+  updateMobileCart();
+  saveCart();
 }
 
-/* =========================================
-   ABRIR E FECHAR CARRINHO
-========================================= */
+function updateCartBadges() {
+  const quantity = getCartQuantity();
+
+  const badge = $("#cartBadge");
+  if (badge) {
+    badge.textContent = quantity;
+    badge.classList.toggle("has-items", quantity > 0);
+  }
+
+  const mobileCount = $("#mobileCartCount");
+  if (mobileCount) mobileCount.textContent = quantity;
+}
+
+function updateMobileCart() {
+  const bar = $("#mobileCartBar");
+  const total = $("#mobileCartTotal");
+
+  if (total) total.textContent = money(getTotal());
+  if (bar) bar.classList.toggle("visible", getCartQuantity() > 0);
+}
+
+function animateCartBadge() {
+  const badge = $("#cartBadge");
+  if (!badge) return;
+
+  badge.classList.remove("badge-bounce");
+  void badge.offsetWidth;
+  badge.classList.add("badge-bounce");
+}
+
+/* =========================================================
+   ABERTURA E FECHAMENTO DO CARRINHO
+========================================================= */
 
 function openCart() {
-    show($("#cartOverlay"));
-    show($("#cartDrawer"));
-    setStep("stepCart");
+  const overlay = $("#cartOverlay");
+  const drawer = $("#cartDrawer");
+
+  if (!overlay || !drawer) return;
+
+  overlay.classList.add("active");
+  drawer.classList.add("active");
+  document.body.classList.add("no-scroll");
+
+  showCartStep("cart");
+  renderCart();
 }
 
 function closeCart() {
-    hide($("#cartOverlay"));
-    hide($("#cartDrawer"));
+  $("#cartOverlay")?.classList.remove("active");
+  $("#cartDrawer")?.classList.remove("active");
+
+  if (!$$(".modal-overlay.active").length) {
+    document.body.classList.remove("no-scroll");
+  }
 }
 
-function setStep(stepId) {
-    document.querySelectorAll(".drawer-step").forEach(step => {
-        step.classList.toggle("active", step.id === stepId);
-    });
+function showCartStep(step) {
+  $$(".drawer-step").forEach(element => {
+    element.classList.remove("active");
+  });
+
+  const target = $(`#step${step.charAt(0).toUpperCase()}${step.slice(1)}`);
+  target?.classList.add("active");
 }
 
-/* =========================================
-   CHECKOUT
-========================================= */
+function proceedToCheckout() {
+  if (!cart.length) {
+    notify("Seu carrinho está vazio.");
+    return;
+  }
+
+  showCartStep("checkout");
+  updateDeliveryFields();
+  updateMobileCart();
+}
+
+function backToCart() {
+  showCartStep("cart");
+}
+
+function backToCheckout() {
+  showCartStep("checkout");
+}
+
+/* =========================================================
+   ENTREGA E CEP
+========================================================= */
+
+function updateDeliveryFields() {
+  const type = $("#orderType")?.value;
+  const deliveryFields = $("#deliveryFields");
+
+  if (deliveryFields) {
+    deliveryFields.hidden = type !== "entrega";
+  }
+
+  const fee = $("#deliveryFee");
+  if (fee) fee.textContent = money(getDeliveryFee());
+
+  updateMobileCart();
+}
+
+async function searchCEP() {
+  const cepInput = $("#cep");
+  if (!cepInput) return;
+
+  const cep = cepInput.value.replace(/\D/g, "");
+
+  if (cep.length !== 8) {
+    notify("Digite um CEP válido.");
+    return;
+  }
+
+  try {
+    const response = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+
+    if (!response.ok) throw new Error("Erro na consulta");
+
+    const data = await response.json();
+
+    if (data.erro) {
+      notify("CEP não encontrado.");
+      return;
+    }
+
+    if ($("#addressStreet")) {
+      $("#addressStreet").value = data.logradouro || "";
+    }
+
+    if ($("#addressNeighborhood")) {
+      $("#addressNeighborhood").value = data.bairro || "";
+    }
+
+    notify("Endereço encontrado!");
+    $("#addressNumber")?.focus();
+  } catch {
+    notify("Não foi possível consultar o CEP agora.");
+  }
+}
+
+/* =========================================================
+   CHECKOUT E VALIDAÇÃO
+========================================================= */
 
 function getOrderData() {
-    const type = $("#orderType")?.value || "Retirada";
-    const subtotal = cartSubtotal();
-    const fee = type === "Entrega" ? DELIVERY_FEE : 0;
+  const orderType = $("#orderType")?.value || "entrega";
 
-    return {
-        customer: {
-            name: $("#customerName")?.value.trim() || "",
-            phone: $("#customerPhone")?.value.trim() || ""
-        },
+  return {
+    customer: {
+      name: $("#customerName")?.value.trim() || "",
+      phone: $("#customerPhone")?.value.trim() || ""
+    },
+    orderType,
+    address: orderType === "entrega" ? {
+      cep: $("#cep")?.value.trim() || "",
+      street: $("#addressStreet")?.value.trim() || "",
+      number: $("#addressNumber")?.value.trim() || "",
+      complement: $("#addressComplement")?.value.trim() || "",
+      neighborhood: $("#addressNeighborhood")?.value.trim() || ""
+    } : null,
+    paymentMethod: $("#paymentMethod")?.value || "",
+    changeFor: $("#changeFor")?.value || "",
+    notes: $("#orderNotes")?.value.trim() || "",
+    items: cart.map(item => {
+      const product = getProduct(item.id);
+      return {
+        id: item.id,
+        name: product.name,
+        price: product.price,
+        quantity: item.quantity
+      };
+    }),
+    subtotal: getSubtotal(),
+    deliveryFee: getDeliveryFee(),
+    total: getTotal()
+  };
+}
 
-        delivery: {
-            type,
-            cep: $("#cep")?.value.trim() || "",
-            street: $("#addressStreet")?.value.trim() || "",
-            number: $("#addressNumber")?.value.trim() || "",
-            complement: $("#addressComplement")?.value.trim() || "",
-            neighborhood: $("#addressNeighborhood")?.value.trim() || ""
-        },
+function setError(id, message) {
+  const element = $(`#${id}`);
+  if (!element) return;
 
-        payment: {
-            method: $("#paymentMethod")?.value || "",
-            change: $("#changeFor")?.value.trim() || ""
-        },
+  element.textContent = message;
+  element.classList.toggle("visible", Boolean(message));
+}
 
-        notes: $("#orderNotes")?.value.trim() || "",
-
-        items: cart.map(item => ({
-            product_id: item.id,
-            name: item.name,
-            price: item.price,
-            quantity: item.quantity
-        })),
-
-        subtotal,
-        delivery_fee: fee,
-        total: subtotal + fee
-    };
+function clearCheckoutErrors() {
+  [
+    "errName",
+    "errPhone",
+    "errCep",
+    "errStreet",
+    "errNumber",
+    "errPayment"
+  ].forEach(id => setError(id, ""));
 }
 
 function validateCheckout() {
-    let valid = true;
+  clearCheckoutErrors();
 
-    const name = $("#customerName")?.value.trim() || "";
-    const phone = ($("#customerPhone")?.value || "").replace(/\D/g, "");
-    const type = $("#orderType")?.value;
+  const data = getOrderData();
+  let valid = true;
 
-    ["errName", "errPhone", "errCep", "errNumber"].forEach(id => {
-        const element = $("#" + id);
-        if (element) element.textContent = "";
-    });
+  if (data.customer.name.length < 2) {
+    setError("errName", "Informe seu nome.");
+    valid = false;
+  }
 
-    if (name.length < 3) {
-        $("#errName").textContent = "Informe seu nome completo.";
-        valid = false;
+  const phone = data.customer.phone.replace(/\D/g, "");
+
+  if (phone.length < 10 || phone.length > 11) {
+    setError("errPhone", "Informe um telefone válido com DDD.");
+    valid = false;
+  }
+
+  if (data.orderType === "entrega") {
+    if (data.address.cep.replace(/\D/g, "").length !== 8) {
+      setError("errCep", "Informe um CEP válido.");
+      valid = false;
     }
 
-    if (phone.length < 10 || phone.length > 11) {
-        $("#errPhone").textContent = "Informe um WhatsApp válido.";
-        valid = false;
+    if (!data.address.street) {
+      setError("errStreet", "Informe a rua.");
+      valid = false;
     }
 
-    if (type === "Entrega") {
-        const cep = ($("#cep")?.value || "").replace(/\D/g, "");
-
-        if (cep.length !== 8) {
-            $("#errCep").textContent = "Informe um CEP válido.";
-            valid = false;
-        }
-
-        if (!$("#addressStreet")?.value.trim()) {
-            valid = false;
-        }
-
-        if (!$("#addressNumber")?.value.trim()) {
-            $("#errNumber").textContent = "Informe o número.";
-            valid = false;
-        }
+    if (!data.address.number) {
+      setError("errNumber", "Informe o número.");
+      valid = false;
     }
+  }
 
-    if (!cart.length) {
-        alert("Seu carrinho está vazio.");
-        valid = false;
-    }
+  if (!data.paymentMethod) {
+    setError("errPayment", "Selecione uma forma de pagamento.");
+    valid = false;
+  }
 
-    return valid;
+  if (!cart.length) {
+    notify("Adicione produtos antes de continuar.");
+    valid = false;
+  }
+
+  return valid;
 }
-
-/* =========================================
-   RESUMO DO PEDIDO
-========================================= */
 
 function renderSummary() {
-    const data = getOrderData();
-    const box = $("#summaryReviewBox");
+  const container = $("#summaryReviewBox");
+  if (!container) return;
 
-    if (!box) return;
+  const data = getOrderData();
 
-    box.innerHTML = `
-        <div class="summary-section">
-            <h3>Seus dados</h3>
-            <p><strong>Cliente</strong><span>${escapeHTML(data.customer.name)}</span></p>
-            <p><strong>WhatsApp</strong><span>${escapeHTML(data.customer.phone)}</span></p>
-            <p><strong>Modalidade</strong><span>${escapeHTML(data.delivery.type)}</span></p>
+  const address = data.orderType === "entrega"
+    ? `${data.address.street}, ${data.address.number} — ${data.address.neighborhood}`
+    : "Retirada no estabelecimento";
 
-            ${data.delivery.type === "Entrega" ? `
-                <p><strong>Endereço</strong><span>${escapeHTML(data.delivery.street)}, ${escapeHTML(data.delivery.number)}</span></p>
-                <p><strong>Bairro</strong><span>${escapeHTML(data.delivery.neighborhood)}</span></p>
-                <p><strong>CEP</strong><span>${escapeHTML(data.delivery.cep)}</span></p>
-            ` : ""}
+  container.innerHTML = `
+    <div class="summary-section">
+      <h3>Seus produtos</h3>
+      ${data.items.map(item => `
+        <div class="summary-item">
+          <span>${item.quantity}x ${escapeHTML(item.name)}</span>
+          <strong>${money(item.price * item.quantity)}</strong>
         </div>
+      `).join("")}
+    </div>
 
-        <div class="summary-section">
-            <h3>Seu pedido</h3>
+    <div class="summary-section">
+      <h3>Seus dados</h3>
+      <p>${escapeHTML(data.customer.name)}</p>
+      <p>${escapeHTML(data.customer.phone)}</p>
+      <p>${escapeHTML(address)}</p>
+    </div>
 
-            ${data.items.map(item => `
-                <p>
-                    <span>${item.quantity}x ${escapeHTML(item.name)}</span>
-                    <strong>${money(item.price * item.quantity)}</strong>
-                </p>
-            `).join("")}
-        </div>
+    <div class="summary-section">
+      <h3>Pagamento</h3>
+      <p>${escapeHTML(data.paymentMethod)}</p>
+      ${data.changeFor ? `<p>Troco para: ${escapeHTML(data.changeFor)}</p>` : ""}
+    </div>
 
-        <div class="summary-section summary-total">
-            <p><span>Subtotal</span><strong>${money(data.subtotal)}</strong></p>
-            <p><span>Taxa de entrega</span><strong>${money(data.delivery_fee)}</strong></p>
-            <p class="summary-grand-total"><span>Total</span><strong>${money(data.total)}</strong></p>
-        </div>
+    ${data.notes ? `
+      <div class="summary-section">
+        <h3>Observações</h3>
+        <p>${escapeHTML(data.notes)}</p>
+      </div>
+    ` : ""}
 
-        <div class="summary-section">
-            <p><strong>Pagamento</strong><span>${escapeHTML(data.payment.method)}</span></p>
-            <p><strong>Observações</strong><span>${escapeHTML(data.notes || "Nenhuma")}</span></p>
-        </div>
-    `;
+    <div class="summary-total">
+      <span>Subtotal</span>
+      <strong>${money(data.subtotal)}</strong>
+      <span>Entrega</span>
+      <strong>${money(data.deliveryFee)}</strong>
+      <span>Total</span>
+      <strong>${money(data.total)}</strong>
+    </div>
+  `;
 }
 
-/* =========================================
-   PAGAMENTO DE TESTE
-========================================= */
+function reviewOrder() {
+  if (!validateCheckout()) return;
 
-async function fakePayment() {
-    if (!supabaseReady || !supabase) {
-        alert(
-            "O sistema de pedidos ainda não está conectado. Configure o Supabase antes de realizar testes."
-        );
-        return;
-    }
-
-    const button = $("#btnFakePayment");
-    if (!button) return;
-
-    button.disabled = true;
-    button.textContent = "Registrando pedido...";
-
-    try {
-        const data = getOrderData();
-
-        const orderPayload = {
-            customer_name: data.customer.name,
-            customer_phone: data.customer.phone,
-            order_type: data.delivery.type,
-            cep: data.delivery.cep || null,
-            street: data.delivery.street || null,
-            address_number: data.delivery.number || null,
-            complement: data.delivery.complement || null,
-            neighborhood: data.delivery.neighborhood || null,
-            payment_method: data.payment.method,
-            payment_status: "simulated",
-            payment_test: true,
-            change_for: data.payment.change || null,
-            notes: data.notes || null,
-            items: data.items,
-            subtotal: data.subtotal,
-            delivery_fee: data.delivery_fee,
-            total: data.total,
-            status: "recebido"
-        };
-
-        const { data: created, error } = await supabase
-            .from("orders")
-            .insert(orderPayload)
-            .select()
-            .single();
-
-        if (error) throw error;
-
-        currentOrder = created;
-        localStorage.setItem(ORDER_KEY, created.id);
-
-        cart = [];
-        saveCart();
-
-        $("#checkoutForm")?.reset();
-
-        closeCart();
-        hide($("#paymentModalOverlay"));
-
-        alert("Pedido registrado! O pagamento foi simulado com sucesso.");
-
-        openTracking();
-        subscribeToOrder(created.id);
-        sendOrderToWhatsapp(data, created.id);
-
-    } catch (error) {
-        console.error("Erro ao criar pedido:", error);
-
-        alert(
-            "Não foi possível registrar o pedido. Verifique a configuração do banco de dados."
-        );
-    } finally {
-        button.disabled = false;
-        button.textContent = "Confirmar pagamento de teste";
-    }
+  renderSummary();
+  showCartStep("summary");
 }
 
-/* =========================================
+/* =========================================================
+   PAGAMENTO DE TESTE E PEDIDOS LOCAIS
+========================================================= */
+
+function openPaymentModal() {
+  const overlay = $("#paymentModalOverlay");
+
+  if (!overlay) {
+    fakePayment();
+    return;
+  }
+
+  overlay.classList.add("active");
+  document.body.classList.add("no-scroll");
+}
+
+function closePaymentModal() {
+  $("#paymentModalOverlay")?.classList.remove("active");
+
+  if (!$$(".modal-overlay.active").length) {
+    document.body.classList.remove("no-scroll");
+  }
+}
+
+function fakePayment() {
+  if (!cart.length) {
+    notify("Seu carrinho está vazio.");
+    return;
+  }
+
+  const data = getOrderData();
+
+  const order = {
+    id: generateId(),
+    ...data,
+    status: "recebido",
+    payment_status: "simulated",
+    payment_test: true,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString()
+  };
+
+  const orders = readStorage(ORDERS_KEY, []);
+  orders.unshift(order);
+
+  saveStorage(ORDERS_KEY, orders);
+  saveStorage(ACTIVE_ORDER_KEY, order.id);
+
+  activeOrder = order;
+
+  lastOrderMessage = buildWhatsAppMessage(order);
+
+  cart = [];
+  saveCart();
+  renderCart();
+
+  closePaymentModal();
+  closeCart();
+
+  resetCheckoutForm();
+
+  notify("Pedido de teste criado com sucesso!");
+
+  setTimeout(() => {
+    openTracking();
+  }, 350);
+}
+
+function resetCheckoutForm() {
+  $("#checkoutForm")?.reset();
+  updateDeliveryFields();
+}
+
+function getOrders() {
+  return readStorage(ORDERS_KEY, []);
+}
+
+function saveOrder(updatedOrder) {
+  const orders = getOrders();
+  const index = orders.findIndex(order => order.id === updatedOrder.id);
+
+  if (index >= 0) {
+    orders[index] = updatedOrder;
+  } else {
+    orders.unshift(updatedOrder);
+  }
+
+  saveStorage(ORDERS_KEY, orders);
+  saveStorage(ACTIVE_ORDER_KEY, updatedOrder.id);
+  activeOrder = updatedOrder;
+}
+
+function loadSavedOrder() {
+  const activeId = localStorage.getItem(ACTIVE_ORDER_KEY);
+  if (!activeId) return null;
+
+  const order = getOrders().find(item => item.id === activeId);
+
+  activeOrder = order || null;
+  return activeOrder;
+}
+
+/* =========================================================
    WHATSAPP
-========================================= */
+========================================================= */
 
-function sendOrderToWhatsapp(data, orderId) {
-    const message = [
-        "*NOVO PEDIDO - OSASCO CHIC*",
-        `Pedido: ${orderId}`,
-        "",
-        `Cliente: ${data.customer.name}`,
-        `WhatsApp: ${data.customer.phone}`,
-        `Tipo: ${data.delivery.type}`,
-        "",
-        ...data.items.map(item =>
-            `${item.quantity}x ${item.name} - ${money(item.price * item.quantity)}`
-        ),
-        "",
-        `Subtotal: ${money(data.subtotal)}`,
-        `Entrega: ${money(data.delivery_fee)}`,
-        `Total: ${money(data.total)}`,
-        "",
-        `Pagamento: ${data.payment.method}`,
-        "Pagamento: SIMULAÇÃO",
-        `Observações: ${data.notes || "Nenhuma"}`
-    ];
+function buildWhatsAppMessage(order) {
+  const lines = [
+    "*NOVO PEDIDO — OSASCO CHIC*",
+    "",
+    `Pedido: ${order.id}`,
+    `Cliente: ${order.customer.name}`,
+    `Telefone: ${order.customer.phone}`,
+    "",
+    "*PRODUTOS*",
+    ...order.items.map(item =>
+      `${item.quantity}x ${item.name} — ${money(item.price * item.quantity)}`
+    ),
+    "",
+    `Subtotal: ${money(order.subtotal)}`,
+    `Entrega: ${money(order.deliveryFee)}`,
+    `*TOTAL: ${money(order.total)}*`,
+    "",
+    `Tipo: ${order.orderType === "entrega" ? "Entrega" : "Retirada"}`,
+    `Pagamento: ${order.paymentMethod}`,
+    order.address
+      ? `Endereço: ${order.address.street}, ${order.address.number}, ${order.address.neighborhood}`
+      : "",
+    order.notes ? `Observações: ${order.notes}` : "",
+    "",
+    "_Pedido criado em modo de teste pelo site._"
+  ];
 
-    if (data.delivery.type === "Entrega") {
-        message.push(
-            "",
-            `Endereço: ${data.delivery.street}, ${data.delivery.number}`,
-            `Bairro: ${data.delivery.neighborhood}`,
-            `CEP: ${data.delivery.cep}`
-        );
-    }
-
-    const url =
-        `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(message.join("\n"))}`;
-
-    window.open(url, "_blank", "noopener");
+  return lines.filter(Boolean).join("\n");
 }
 
-/* =========================================
+function openWhatsApp(message) {
+  const url = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(message)}`;
+  window.open(url, "_blank", "noopener,noreferrer");
+}
+
+function sendOrderToWhatsapp() {
+  const order = activeOrder || loadSavedOrder();
+
+  if (!order) {
+    notify("Nenhum pedido encontrado.");
+    return;
+  }
+
+  openWhatsApp(buildWhatsAppMessage(order));
+}
+
+/* =========================================================
    ACOMPANHAMENTO DO PEDIDO
-========================================= */
+========================================================= */
 
 function openTracking() {
-    show($("#orderTrackingOverlay"));
+  loadSavedOrder();
 
-    if (currentOrder) {
-        renderTracking(currentOrder);
-    } else {
-        $("#trackingEmpty").hidden = false;
-        $("#trackingContent").hidden = true;
-    }
+  const overlay = $("#orderTrackingOverlay");
+  if (overlay) {
+    overlay.classList.add("active");
+    document.body.classList.add("no-scroll");
+  }
+
+  renderTracking();
 }
 
-function renderTracking(order) {
-    currentOrder = order;
+function closeTracking() {
+  $("#orderTrackingOverlay")?.classList.remove("active");
 
-    $("#trackingEmpty").hidden = true;
-    $("#trackingContent").hidden = false;
+  if (!$$(".modal-overlay.active").length) {
+    document.body.classList.remove("no-scroll");
+  }
+}
 
-    $("#trackingOrderNumber").textContent =
-        "#" + String(order.id).slice(0, 8).toUpperCase();
+function renderTracking() {
+  const empty = $("#trackingEmpty");
+  const content = $("#trackingContent");
 
-    const statusLabels = {
-        recebido: "Pedido recebido",
-        preparando: "Preparando seu pedido",
-        enviado: "Pedido saiu para entrega",
-        entregue: "Pedido entregue",
-        cancelado: "Pedido cancelado"
-    };
+  if (!activeOrder) {
+    if (empty) empty.hidden = false;
+    if (content) content.hidden = true;
+    return;
+  }
 
+  if (empty) empty.hidden = true;
+  if (content) content.hidden = false;
+
+  if ($("#trackingOrderNumber")) {
+    $("#trackingOrderNumber").textContent = activeOrder.id;
+  }
+
+  if ($("#trackingStatus")) {
     $("#trackingStatus").textContent =
-        statusLabels[order.status] || "Aguardando atualização";
+      STATUS_LABELS[activeOrder.status] || "Pedido recebido";
+  }
 
-    const stages = ["recebido", "preparando", "enviado", "entregue"];
-    const currentIndex = stages.indexOf(order.status);
+  $$(".tracking-step").forEach(step => {
+    const status = step.dataset.status;
+    const currentIndex = ORDER_STATUSES.indexOf(activeOrder.status);
+    const stepIndex = ORDER_STATUSES.indexOf(status);
 
-    document.querySelectorAll(".tracking-step").forEach(step => {
-        const index = stages.indexOf(step.dataset.status);
+    step.classList.toggle("completed", stepIndex <= currentIndex);
+    step.classList.toggle("current", stepIndex === currentIndex);
+  });
 
-        step.classList.toggle(
-            "completed",
-            index >= 0 && currentIndex >= 0 && index <= currentIndex
-        );
-    });
+  const receivedButton = $("#btnReceivedOrder");
+  const reviewButton = $("#btnReviewOrderOpen");
+  const advanceButton = $("#btnAdvanceTestStatus");
 
-    const receivedButton = $("#btnReceivedOrder");
-    const reviewButton = $("#btnReviewOrderOpen");
+  if (receivedButton) {
+    receivedButton.hidden = activeOrder.status !== "enviado";
+  }
 
-    if (receivedButton) {
-        receivedButton.hidden = order.status !== "enviado";
-    }
+  if (reviewButton) {
+    reviewButton.hidden = activeOrder.status !== "entregue";
+  }
 
-    if (reviewButton) {
-        reviewButton.hidden = order.status !== "entregue";
-    }
-
-    $("#trackingContent")?.classList.remove("tracking-updated");
-
-    if (!reduceMotion) {
-        void $("#trackingContent")?.offsetWidth;
-        $("#trackingContent")?.classList.add("tracking-updated");
-    }
+  if (advanceButton) {
+    advanceButton.hidden = activeOrder.status === "entregue";
+  }
 }
 
-async function loadSavedOrder() {
-    const id = localStorage.getItem(ORDER_KEY);
+function advanceTestStatus() {
+  if (!activeOrder) {
+    loadSavedOrder();
+  }
 
-    if (!id || !supabaseReady) return;
+  if (!activeOrder) {
+    notify("Nenhum pedido ativo.");
+    return;
+  }
 
-    const { data, error } = await supabase
-        .from("orders")
-        .select("*")
-        .eq("id", id)
-        .maybeSingle();
+  const currentIndex = ORDER_STATUSES.indexOf(activeOrder.status);
 
-    if (error) {
-        console.error(error);
-        return;
-    }
+  if (currentIndex >= ORDER_STATUSES.length - 1) {
+    notify("O pedido já foi entregue.");
+    return;
+  }
 
-    if (data) {
-        currentOrder = data;
-        subscribeToOrder(data.id);
-    }
+  activeOrder.status = ORDER_STATUSES[currentIndex + 1];
+  activeOrder.updated_at = new Date().toISOString();
+
+  saveOrder(activeOrder);
+  renderTracking();
+
+  notify(`Status atualizado: ${STATUS_LABELS[activeOrder.status]}`);
 }
 
-function subscribeToOrder(id) {
-    if (!supabaseReady) return;
+function confirmReceivedOrder() {
+  if (!activeOrder) return;
 
-    if (orderSubscription) {
-        supabase.removeChannel(orderSubscription);
-    }
+  activeOrder.status = "entregue";
+  activeOrder.updated_at = new Date().toISOString();
 
-    orderSubscription = supabase
-        .channel("customer-order-" + id)
-        .on(
-            "postgres_changes",
-            {
-                event: "UPDATE",
-                schema: "public",
-                table: "orders",
-                filter: `id=eq.${id}`
-            },
-            payload => {
-                currentOrder = payload.new;
+  saveOrder(activeOrder);
+  renderTracking();
 
-                if ($("#orderTrackingOverlay")?.classList.contains("active")) {
-                    renderTracking(currentOrder);
-                }
-            }
-        )
-        .subscribe();
+  notify("Entrega confirmada. Obrigado!");
 }
 
-async function confirmReceivedOrder() {
-    if (!currentOrder || !supabaseReady) return;
-
-    const { data, error } = await supabase
-        .from("orders")
-        .update({
-            status: "entregue",
-            received_at: new Date().toISOString()
-        })
-        .eq("id", currentOrder.id)
-        .eq("status", "enviado")
-        .select()
-        .single();
-
-    if (error) {
-        console.error(error);
-        alert("Não foi possível confirmar o recebimento.");
-        return;
-    }
-
-    currentOrder = data;
-    renderTracking(data);
-    openReview();
-}
-
-/* =========================================
-   AVALIAÇÃO
-========================================= */
+/* =========================================================
+   AVALIAÇÕES LOCAIS
+========================================================= */
 
 function openReview() {
-    if (!currentOrder || currentOrder.status !== "entregue") {
-        alert("Você poderá avaliar após confirmar o recebimento.");
-        return;
-    }
+  if (!activeOrder || activeOrder.status !== "entregue") {
+    notify("A avaliação fica disponível após a entrega.");
+    return;
+  }
 
-    show($("#reviewModalOverlay"));
+  selectedRating = 5;
+
+  const ratingInput = $("#reviewRating");
+  if (ratingInput) ratingInput.value = selectedRating;
+
+  updateReviewStars();
+
+  $("#reviewModalOverlay")?.classList.add("active");
 }
 
 function closeReview() {
-    hide($("#reviewModalOverlay"));
+  $("#reviewModalOverlay")?.classList.remove("active");
+
+  if (!$$(".modal-overlay.active").length) {
+    document.body.classList.remove("no-scroll");
+  }
 }
 
-function setRating(value) {
-    selectedRating = Number(value);
-
-    if ($("#reviewRating")) {
-        $("#reviewRating").value = selectedRating;
-    }
-
-    document.querySelectorAll("#reviewStars button").forEach(button => {
-        const active = Number(button.dataset.stars) <= selectedRating;
-
-        button.classList.toggle("active", active);
-        button.setAttribute("aria-pressed", String(active));
-
-        if (active && !reduceMotion) {
-            button.classList.remove("star-pop");
-            void button.offsetWidth;
-            button.classList.add("star-pop");
-        }
-    });
+function updateReviewStars() {
+  $$("[data-stars]").forEach(button => {
+    const value = Number(button.dataset.stars);
+    button.classList.toggle("active", value <= selectedRating);
+  });
 }
 
-async function submitReview(event) {
-    event.preventDefault();
+function submitReview(event) {
+  event?.preventDefault();
 
-    if (!currentOrder || currentOrder.status !== "entregue") {
-        alert("Pedido não disponível para avaliação.");
-        return;
-    }
+  if (!activeOrder || activeOrder.status !== "entregue") {
+    notify("Não foi possível enviar a avaliação.");
+    return;
+  }
 
-    if (selectedRating < 1 || selectedRating > 5) {
-        alert("Selecione uma quantidade de estrelas.");
-        return;
-    }
+  const description = $("#reviewDescription")?.value.trim() || "";
 
-    if (!supabaseReady) {
-        alert("Supabase não está conectado.");
-        return;
-    }
+  const reviews = readStorage(REVIEWS_KEY, []);
 
-    const description = $("#reviewDescription").value.trim();
-    const files = Array.from($("#reviewPhotos").files || []);
+  reviews.unshift({
+    id: generateId(),
+    orderId: activeOrder.id,
+    rating: selectedRating,
+    description,
+    created_at: new Date().toISOString()
+  });
 
-    if (files.length > 5) {
-        alert("Você pode enviar no máximo 5 fotos.");
-        return;
-    }
+  saveStorage(REVIEWS_KEY, reviews);
 
-    const submitButton = $("#reviewForm button[type='submit']");
-    submitButton.disabled = true;
-    submitButton.textContent = "Enviando avaliação...";
+  activeOrder.reviewed = true;
+  saveOrder(activeOrder);
 
-    try {
-        const photoUrls = [];
+  closeReview();
+  closeTracking();
 
-        for (const file of files) {
-            if (!file.type.startsWith("image/")) continue;
+  $("#reviewForm")?.reset();
 
-            if (file.size > 5 * 1024 * 1024) {
-                throw new Error("Cada foto deve ter no máximo 5 MB.");
-            }
-
-            const extension = file.name.split(".").pop();
-
-            const path =
-                `${currentOrder.id}/${crypto.randomUUID()}.${extension}`;
-
-            const { error: uploadError } = await supabase
-                .storage
-                .from("review-photos")
-                .upload(path, file, {
-                    contentType: file.type,
-                    upsert: false
-                });
-
-            if (uploadError) throw uploadError;
-
-            const { data: publicData } = supabase
-                .storage
-                .from("review-photos")
-                .getPublicUrl(path);
-
-            photoUrls.push(publicData.publicUrl);
-        }
-
-        const { error } = await supabase
-            .from("reviews")
-            .insert({
-                order_id: currentOrder.id,
-                rating: selectedRating,
-                description,
-                photos: photoUrls
-            });
-
-        if (error) throw error;
-
-        alert("Obrigado! Sua avaliação foi enviada.");
-
-        $("#reviewForm").reset();
-        setRating(0);
-        closeReview();
-
-        localStorage.removeItem(ORDER_KEY);
-        currentOrder = null;
-
-        hide($("#orderTrackingOverlay"));
-
-    } catch (error) {
-        console.error(error);
-        alert("Erro ao enviar avaliação: " + error.message);
-    } finally {
-        submitButton.disabled = false;
-        submitButton.textContent = "Enviar avaliação";
-    }
+  notify("Obrigado pela sua avaliação!");
 }
 
-/* =========================================
-   BUSCA DE CEP
-========================================= */
-
-async function searchCEP() {
-    const input = $("#cep");
-    if (!input) return;
-
-    const cep = input.value.replace(/\D/g, "");
-
-    if (cep.length !== 8) return;
-
-    try {
-        const response = await fetch(
-            `https://viacep.com.br/ws/${cep}/json/`
-        );
-
-        if (!response.ok) {
-            throw new Error("Falha na consulta.");
-        }
-
-        const data = await response.json();
-
-        if (data.erro) {
-            $("#errCep").textContent = "CEP não encontrado.";
-            return;
-        }
-
-        $("#addressStreet").value = data.logradouro || "";
-        $("#addressNeighborhood").value = data.bairro || "";
-
-        $("#addressNumber").focus();
-
-    } catch {
-        $("#errCep").textContent = "Erro ao consultar o CEP.";
-    }
-}
-
-/* =========================================
-   MÁSCARAS
-========================================= */
-
-function maskPhone(value) {
-    value = value.replace(/\D/g, "").slice(0, 11);
-
-    if (value.length > 10) {
-        return value.replace(
-            /^(\d{2})(\d{5})(\d{4})$/,
-            "($1) $2-$3"
-        );
-    }
-
-    if (value.length > 6) {
-        return value.replace(
-            /^(\d{2})(\d{4})(\d{0,4})$/,
-            "($1) $2-$3"
-        );
-    }
-
-    if (value.length > 2) {
-        return value.replace(/^(\d{2})(\d+)/, "($1) $2");
-    }
-
-    return value;
-}
-
-function maskCEP(value) {
-    return value
-        .replace(/\D/g, "")
-        .slice(0, 8)
-        .replace(/^(\d{5})(\d)/, "$1-$2");
-}
-
-/* =========================================
-   TIPO DE ENTREGA
-========================================= */
-
-function updateDeliveryFields() {
-    const select = $("#orderType");
-    const fields = $("#deliveryFields");
-
-    if (!select || !fields) return;
-
-    const isDelivery = select.value === "Entrega";
-
-    fields.style.display = isDelivery ? "block" : "none";
-}
-
-/* =========================================
-   PAGAMENTO EM DINHEIRO
-========================================= */
-
-function updatePaymentFields() {
-    const select = $("#paymentMethod");
-    const change = $("#changeDiv");
-
-    if (!select || !change) return;
-
-    change.style.display =
-        select.value === "Dinheiro" ? "block" : "none";
-}
-
-/* =========================================
-   ANIMAÇÕES DE REVELAÇÃO
-========================================= */
-
-function observeReveals() {
-    if (!("IntersectionObserver" in window)) {
-        document.querySelectorAll("[data-reveal], [data-reveal-text]")
-            .forEach(element => element.classList.add("revealed"));
-        return;
-    }
-
-    if (!revealObserver) {
-        revealObserver = new IntersectionObserver(entries => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add("revealed");
-                    revealObserver.unobserve(entry.target);
-                }
-            });
-        }, {
-            threshold: 0.12,
-            rootMargin: "0px 0px -35px 0px"
-        });
-    }
-
-    document.querySelectorAll(
-        "[data-reveal]:not(.revealed), [data-reveal-text]:not(.revealed)"
-    ).forEach(element => revealObserver.observe(element));
-}
-
-/* =========================================
+/* =========================================================
    MENU MOBILE
-========================================= */
+========================================================= */
 
-function toggleMobileMenu() {
-    const nav = $(".nav");
-    const toggle = $("#menuToggle");
+function setupMobileMenu() {
+  const toggle = $("#menuToggle");
+  const nav = $(".nav-list");
 
-    if (!nav) return;
+  if (!toggle || !nav) return;
 
+  toggle.addEventListener("click", () => {
     const opened = nav.classList.toggle("active");
 
-    if (toggle) {
-        toggle.setAttribute("aria-expanded", String(opened));
-    }
+    toggle.classList.toggle("active", opened);
+    toggle.setAttribute("aria-expanded", String(opened));
+    document.body.classList.toggle("menu-open", opened);
+  });
+
+  $$(".nav-list a").forEach(link => {
+    link.addEventListener("click", () => {
+      nav.classList.remove("active");
+      toggle.classList.remove("active");
+      toggle.setAttribute("aria-expanded", "false");
+      document.body.classList.remove("menu-open");
+    });
+  });
 }
 
-function closeMobileMenu() {
-    $(".nav")?.classList.remove("active");
-    $("#menuToggle")?.setAttribute("aria-expanded", "false");
-}
-
-/* =========================================
+/* =========================================================
    FAQ
-========================================= */
+========================================================= */
 
-function initializeFAQ() {
-    document.querySelectorAll(".faq-question").forEach(button => {
-        button.setAttribute("aria-expanded", "false");
+function setupFAQ() {
+  $$(".faq-question").forEach(button => {
+    button.addEventListener("click", () => {
+      const item = button.closest(".faq-item");
+      if (!item) return;
 
-        button.addEventListener("click", () => {
-            const item = button.closest(".faq-item");
-            if (!item) return;
+      const wasOpen = item.classList.contains("active");
 
-            const wasActive = item.classList.contains("active");
+      $$(".faq-item").forEach(other => {
+        other.classList.remove("active");
+        const question = $(".faq-question", other);
+        question?.setAttribute("aria-expanded", "false");
+      });
 
-            document.querySelectorAll(".faq-item").forEach(other => {
-                other.classList.remove("active");
-
-                const question = other.querySelector(".faq-question");
-                question?.setAttribute("aria-expanded", "false");
-            });
-
-            if (!wasActive) {
-                item.classList.add("active");
-                button.setAttribute("aria-expanded", "true");
-            }
-        });
+      if (!wasOpen) {
+        item.classList.add("active");
+        button.setAttribute("aria-expanded", "true");
+      }
     });
+  });
 }
 
-/* =========================================
-   ROLAGEM SUAVE
-========================================= */
+/* =========================================================
+   REVEAL DE ELEMENTOS
+========================================================= */
 
-function initializeSmoothScroll() {
-    document.querySelectorAll('a[href^="#"]').forEach(link => {
-        link.addEventListener("click", event => {
-            const targetId = link.getAttribute("href");
+let revealObserver;
 
-            if (!targetId || targetId === "#") return;
+function observeRevealElements() {
+  const elements = $$("[data-reveal], [data-reveal-text], .menu-card");
 
-            const target = document.querySelector(targetId);
-            if (!target) return;
+  if (!("IntersectionObserver" in window)) {
+    elements.forEach(element => element.classList.add("revealed"));
+    return;
+  }
 
-            event.preventDefault();
-
-            target.scrollIntoView({
-                behavior: reduceMotion ? "auto" : "smooth",
-                block: "start"
-            });
-
-            closeMobileMenu();
-        });
-    });
-}
-
-/* =========================================
-   ANIMAÇÃO DE IMAGENS
-========================================= */
-
-function initializeImageEffects() {
-    document.querySelectorAll(".menu-card img").forEach(img => {
-        img.addEventListener("load", () => {
-            img.classList.add("image-loaded");
-        }, { once: true });
-
-        if (img.complete && img.naturalWidth > 0) {
-            img.classList.add("image-loaded");
+  if (!revealObserver) {
+    revealObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("revealed");
+          revealObserver.unobserve(entry.target);
         }
+      });
+    }, {
+      threshold: 0.12,
+      rootMargin: "0px 0px -35px 0px"
     });
+  }
+
+  elements.forEach(element => {
+    if (!element.classList.contains("revealed")) {
+      revealObserver.observe(element);
+    }
+  });
 }
 
-/* =========================================
-   EVENTOS
-========================================= */
+/* =========================================================
+   EXPERIÊNCIA INTERATIVA DO HAMBÚRGUER
+========================================================= */
 
-function initializeEvents() {
+function updateBurgerExperience() {
+  const section = $("#experiencia-burger");
+  if (!section) return;
 
-    $("#menuGrid")?.addEventListener("click", event => {
-        const button = event.target.closest("[data-add]");
-        if (!button) return;
+  const rect = section.getBoundingClientRect();
+  const scrollable = section.offsetHeight - window.innerHeight;
 
-        addToCart(Number(button.dataset.add), button);
-    });
+  if (scrollable <= 0) return;
 
-    $("#categoryFilters")?.addEventListener("click", event => {
-        const button = event.target.closest("[data-category]");
-        if (!button) return;
+  const progress = Math.max(
+    0,
+    Math.min(1, -rect.top / scrollable)
+  );
 
-        selectedCategory = button.dataset.category;
+  section.style.setProperty("--burger-progress", progress);
 
-        document.querySelectorAll(".filter-btn").forEach(filter => {
-            filter.classList.toggle("active", filter === button);
-        });
+  const layers = $$(".burger-layer", section);
+  const descriptions = $$(".burger-ingredient", section);
 
-        renderMenu();
-    });
+  layers.forEach((layer, index) => {
+    const total = Math.max(layers.length - 1, 1);
+    const position = progress * total;
+    const distance = Math.abs(index - position);
 
-    $("#cartItemsList")?.addEventListener("click", event => {
-        const plus = event.target.closest("[data-plus]");
-        const minus = event.target.closest("[data-minus]");
-        const remove = event.target.closest("[data-remove]");
+    const spread = Math.max(0, 1 - distance / 1.25);
+    const offset = (index - (layers.length - 1) / 2) * 58 * spread;
 
-        if (plus) changeQuantity(Number(plus.dataset.plus), 1);
-        if (minus) changeQuantity(Number(minus.dataset.minus), -1);
-        if (remove) removeFromCart(Number(remove.dataset.remove));
-    });
+    layer.style.setProperty("--layer-offset", `${offset}px`);
+    layer.style.setProperty("--layer-scale", String(1 + spread * 0.035));
+    layer.classList.toggle("layer-active", distance < 0.65);
+  });
 
-    $("#btnCartOpen")?.addEventListener("click", openCart);
-    $("#btnMobileViewCart")?.addEventListener("click", openCart);
-    $("#btnCloseCart")?.addEventListener("click", closeCart);
-    $("#cartOverlay")?.addEventListener("click", closeCart);
+  descriptions.forEach((description, index) => {
+    const threshold = index / Math.max(descriptions.length, 1);
+    const active = progress >= threshold && progress < threshold + 0.28;
 
-    $("#btnGoMenu")?.addEventListener("click", closeCart);
+    description.classList.toggle("active", active);
+  });
 
-    $("#btnProceedToCheckout")?.addEventListener("click", () => {
-        if (!cart.length) return;
-        setStep("stepCheckout");
-    });
+  section.classList.toggle("burger-assembled", progress > 0.88);
+}
 
-    $("#btnBackToCart")?.addEventListener("click", () => {
-        setStep("stepCart");
-    });
+/* =========================================================
+   COMO FUNCIONA — PASSOS PROGRESSIVOS
+========================================================= */
 
-    $("#btnBackToCheckout")?.addEventListener("click", () => {
-        setStep("stepCheckout");
-    });
+function updateHowItWorks() {
+  const section = $("#como-funciona");
+  if (!section) return;
 
-    $("#btnReviewOrder")?.addEventListener("click", () => {
-        if (!validateCheckout()) return;
+  const steps = $$(".how-step", section);
+  if (!steps.length) return;
 
-        renderSummary();
-        setStep("stepSummary");
-    });
+  const rect = section.getBoundingClientRect();
+  const range = Math.max(section.offsetHeight - window.innerHeight, 1);
 
-    $("#btnFinalPay")?.addEventListener("click", () => {
-        show($("#paymentModalOverlay"));
-    });
+  const progress = Math.max(0, Math.min(1, -rect.top / range));
+  const activeIndex = Math.min(
+    steps.length - 1,
+    Math.floor(progress * steps.length)
+  );
 
-    $("#btnFakePayment")?.addEventListener("click", fakePayment);
+  steps.forEach((step, index) => {
+    step.classList.toggle("active", index === activeIndex);
+    step.classList.toggle("completed", index < activeIndex);
+  });
 
-    $("#btnSendWhatsappFinal")?.addEventListener("click", () => {
-        const data = getOrderData();
+  section.style.setProperty("--steps-progress", `${progress * 100}%`);
+}
 
-        const message = [
-            "*PEDIDO - OSASCO CHIC*",
-            `Cliente: ${data.customer.name}`,
-            `WhatsApp: ${data.customer.phone}`,
-            `Tipo: ${data.delivery.type}`,
-            ...data.items.map(item =>
-                `${item.quantity}x ${item.name} - ${money(item.price * item.quantity)}`
-            ),
-            `Total: ${money(data.total)}`,
-            "Pagamento a combinar."
-        ];
+/* =========================================================
+   PROGRESSO DE ROLAGEM E EFEITOS
+========================================================= */
 
-        window.open(
-            `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(message.join("\n"))}`,
-            "_blank",
-            "noopener"
-        );
-    });
+function updateScrollEffects() {
+  const scrollTop = window.scrollY;
+  const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+  const progress = maxScroll > 0 ? scrollTop / maxScroll : 0;
 
-    $("#orderType")?.addEventListener("change", updateDeliveryFields);
-    $("#paymentMethod")?.addEventListener("change", updatePaymentFields);
+  let bar = $("#scrollProgress");
 
-    $("#cep")?.addEventListener("blur", searchCEP);
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.id = "scrollProgress";
+    bar.className = "page-progress";
+    document.body.appendChild(bar);
+  }
 
-    $("#cep")?.addEventListener("input", event => {
-        event.target.value = maskCEP(event.target.value);
-    });
+  bar.style.transform = `scaleX(${progress})`;
 
-    $("#customerPhone")?.addEventListener("input", event => {
-        event.target.value = maskPhone(event.target.value);
-    });
+  updateBurgerExperience();
+  updateHowItWorks();
 
-    $("#menuToggle")?.addEventListener("click", toggleMobileMenu);
-
-    document.querySelectorAll(".nav-list a").forEach(link => {
-        link.addEventListener("click", closeMobileMenu);
-    });
-
-    $("#btnMyOrder")?.addEventListener("click", openTracking);
-
-    $("#btnCloseTracking")?.addEventListener("click", () => {
-        hide($("#orderTrackingOverlay"));
-    });
-
-    $("#btnReceivedOrder")?.addEventListener(
-        "click",
-        confirmReceivedOrder
+  const hero = $(".hero");
+  if (hero && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    hero.style.setProperty(
+      "--hero-parallax",
+      `${Math.min(scrollTop * 0.12, 90)}px`
     );
+  }
 
-    $("#btnReviewOrderOpen")?.addEventListener("click", openReview);
-    $("#btnCloseReview")?.addEventListener("click", closeReview);
-
-    $("#reviewStars")?.addEventListener("click", event => {
-        const button = event.target.closest("[data-stars]");
-        if (!button) return;
-
-        setRating(button.dataset.stars);
-    });
-
-    $("#reviewForm")?.addEventListener("submit", submitReview);
-
-    $("#reviewPhotos")?.addEventListener("change", event => {
-        const files = Array.from(event.target.files || []);
-
-        if (files.length > 5) {
-            alert("Você pode enviar no máximo 5 fotos.");
-            event.target.value = "";
-        }
-    });
-
-    $("#orderTrackingOverlay")?.addEventListener("click", event => {
-        if (event.target === $("#orderTrackingOverlay")) {
-            hide($("#orderTrackingOverlay"));
-        }
-    });
-
-    $("#reviewModalOverlay")?.addEventListener("click", event => {
-        if (event.target === $("#reviewModalOverlay")) {
-            closeReview();
-        }
-    });
-
-    $("#paymentModalOverlay")?.addEventListener("click", event => {
-        if (event.target === $("#paymentModalOverlay")) {
-            hide($("#paymentModalOverlay"));
-        }
-    });
-
-    document.addEventListener("keydown", event => {
-        if (event.key === "Escape") {
-            closeCart();
-            hide($("#paymentModalOverlay"));
-            hide($("#orderTrackingOverlay"));
-            closeReview();
-            closeMobileMenu();
-        }
-    });
+  scrollTicking = false;
 }
 
-/* =========================================
-   INICIALIZAÇÃO
-========================================= */
+function onScroll() {
+  if (scrollTicking) return;
 
-async function initialize() {
-    loadCart();
+  scrollTicking = true;
+  requestAnimationFrame(updateScrollEffects);
+}
 
-    renderMenu();
+/* =========================================================
+   NAVEGAÇÃO E BOTÕES
+========================================================= */
 
-    initializeEvents();
-    initializeFAQ();
-    initializeSmoothScroll();
-    initializeProgressBar();
-    initializeImageEffects();
+function setupButtons() {
+  $("#btnCartOpen")?.addEventListener("click", openCart);
+  $("#btnCloseCart")?.addEventListener("click", closeCart);
+  $("#cartOverlay")?.addEventListener("click", event => {
+    if (event.target.id === "cartOverlay") closeCart();
+  });
 
-    updateDeliveryFields();
-    updatePaymentFields();
+  $("#btnMobileViewCart")?.addEventListener("click", openCart);
 
-    observeReveals();
+  $("#btnProceedToCheckout")?.addEventListener("click", proceedToCheckout);
+  $("#btnBackToCart")?.addEventListener("click", backToCart);
+  $("#btnReviewOrder")?.addEventListener("click", reviewOrder);
+  $("#btnBackToCheckout")?.addEventListener("click", backToCheckout);
+  $("#btnFinalPay")?.addEventListener("click", openPaymentModal);
 
-    await initializeSupabase();
+  $("#btnFakePayment")?.addEventListener("click", fakePayment);
+  $("#btnSendWhatsappFinal")?.addEventListener("click", sendOrderToWhatsapp);
 
-    if (supabaseReady) {
-        await loadSavedOrder();
+  $("#btnMyOrder")?.addEventListener("click", openTracking);
+  $("#btnCloseTracking")?.addEventListener("click", closeTracking);
+  $("#btnAdvanceTestStatus")?.addEventListener("click", advanceTestStatus);
+  $("#btnReceivedOrder")?.addEventListener("click", confirmReceivedOrder);
+  $("#btnReviewOrderOpen")?.addEventListener("click", openReview);
+
+  $("#btnCloseReview")?.addEventListener("click", closeReview);
+  $("#reviewForm")?.addEventListener("submit", submitReview);
+
+  $("#paymentModalOverlay")?.addEventListener("click", event => {
+    if (event.target.id === "paymentModalOverlay") closePaymentModal();
+  });
+
+  $("#orderTrackingOverlay")?.addEventListener("click", event => {
+    if (event.target.id === "orderTrackingOverlay") closeTracking();
+  });
+
+  $("#reviewModalOverlay")?.addEventListener("click", event => {
+    if (event.target.id === "reviewModalOverlay") closeReview();
+  });
+
+  $("#orderType")?.addEventListener("change", updateDeliveryFields);
+
+  $("#cep")?.addEventListener("blur", () => {
+    const value = $("#cep")?.value.replace(/\D/g, "");
+    if (value?.length === 8) searchCEP();
+  });
+
+  $$("[data-stars]").forEach(button => {
+    button.addEventListener("click", () => {
+      selectedRating = Number(button.dataset.stars);
+
+      if ($("#reviewRating")) {
+        $("#reviewRating").value = selectedRating;
+      }
+
+      updateReviewStars();
+    });
+  });
+
+  $("#btnGoMenu")?.addEventListener("click", () => {
+    closeCart();
+    $("#cardapio")?.scrollIntoView({ behavior: "smooth" });
+  });
+
+  $("#btnMyOrderReview")?.addEventListener("click", openTracking);
+}
+
+/* =========================================================
+   ATALHOS DE TECLADO E ACESSIBILIDADE
+========================================================= */
+
+function setupAccessibility() {
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      closeCart();
+      closePaymentModal();
+      closeTracking();
+      closeReview();
+
+      $(".nav-list")?.classList.remove("active");
+      document.body.classList.remove("menu-open");
+    }
+  });
+
+  $$("a[href^='#']").forEach(link => {
+    link.addEventListener("click", event => {
+      const target = $(link.getAttribute("href"));
+      if (!target) return;
+
+      event.preventDefault();
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
+}
+
+/* =========================================================
+   FORMATAÇÃO DE TELEFONE
+========================================================= */
+
+function setupPhoneMask() {
+  const input = $("#customerPhone");
+  if (!input) return;
+
+  input.addEventListener("input", () => {
+    let value = input.value.replace(/\D/g, "").slice(0, 11);
+
+    if (value.length > 10) {
+      value = value.replace(/^(\d{2})(\d{5})(\d{4})$/, "($1) $2-$3");
+    } else if (value.length > 6) {
+      value = value.replace(/^(\d{2})(\d{4})(\d{0,4})$/, "($1) $2-$3");
+    } else if (value.length > 2) {
+      value = value.replace(/^(\d{2})(\d+)/, "($1) $2");
     }
 
-    console.log("Osasco Chic iniciado com sucesso.");
+    input.value = value;
+  });
+}
+
+function setupCepMask() {
+  const input = $("#cep");
+  if (!input) return;
+
+  input.addEventListener("input", () => {
+    let value = input.value.replace(/\D/g, "").slice(0, 8);
+
+    if (value.length > 5) {
+      value = value.replace(/^(\d{5})(\d{1,3})$/, "$1-$2");
+    }
+
+    input.value = value;
+  });
+}
+
+/* =========================================================
+   INICIALIZAÇÃO
+========================================================= */
+
+function initializeSite() {
+  renderCategories();
+  renderMenu();
+
+  cart = cart.filter(item =>
+    getProduct(item.id) && Number(item.quantity) > 0
+  );
+
+  saveCart();
+  renderCart();
+
+  setupMobileMenu();
+  setupFAQ();
+  setupButtons();
+  setupAccessibility();
+  setupPhoneMask();
+  setupCepMask();
+
+  observeRevealElements();
+
+  loadSavedOrder();
+  renderTracking();
+
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", onScroll);
+
+  updateScrollEffects();
+  updateDeliveryFields();
+
+  document.body.classList.add("site-ready");
 }
 
 if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initialize);
+  document.addEventListener("DOMContentLoaded", initializeSite);
 } else {
-    initialize();
+  initializeSite();
 }
-
-})();
-

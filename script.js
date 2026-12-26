@@ -2,9 +2,9 @@
 
 /* =====================================================
    OSASCO CHIC — SCRIPT PRINCIPAL
-   Versão corrigida.
    Sem Supabase — armazenamento local.
-   Avaliação opcional: não altera o status do pedido.
+   Avaliação opcional.
+   Efeitos: cursor, loading, hover, tilt e animações.
 ===================================================== */
 
 const CONFIG = {
@@ -182,18 +182,14 @@ function updateOrder(orderId, changes) {
 
     const index = orders.findIndex(order => order.id === orderId);
 
-    if (index === -1) {
-        return null;
-    }
+    if (index === -1) return null;
 
     orders[index] = {
         ...orders[index],
         ...changes
     };
 
-    if (!save(CONFIG.keys.orders, orders)) {
-        return null;
-    }
+    if (!save(CONFIG.keys.orders, orders)) return null;
 
     if (activeOrder?.id === orderId) {
         activeOrder = orders[index];
@@ -305,6 +301,9 @@ function renderProducts() {
             </div>
         </article>
     `).join("");
+
+    // Reativa o tilt nos novos cards.
+    setupTiltCards();
 }
 
 function setupFilters() {
@@ -335,8 +334,7 @@ function getCartCount() {
 
 function getSubtotal() {
     return cart.reduce(
-        (sum, item) =>
-            sum + Number(item.price) * Number(item.quantity),
+        (sum, item) => sum + Number(item.price) * Number(item.quantity),
         0
     );
 }
@@ -446,9 +444,7 @@ function renderCart() {
     if (footer) footer.hidden = count === 0;
 
     const subtotalElement = $("#cartSubtotal");
-    if (subtotalElement) {
-        subtotalElement.textContent = money(subtotal);
-    }
+    if (subtotalElement) subtotalElement.textContent = money(subtotal);
 
     const badge = $("#cartBadge");
 
@@ -482,9 +478,7 @@ function renderCart() {
 ===================================================== */
 
 function setupCartEvents() {
-    if (document.documentElement.dataset.cartReady === "true") {
-        return;
-    }
+    if (document.documentElement.dataset.cartReady === "true") return;
 
     document.documentElement.dataset.cartReady = "true";
 
@@ -682,12 +676,7 @@ function validateCheckout(data) {
     }
 
     if (data.type.toLowerCase() === "entrega") {
-        if (
-            !data.cep ||
-            !data.street ||
-            !data.number ||
-            !data.neighborhood
-        ) {
+        if (!data.cep || !data.street || !data.number || !data.neighborhood) {
             notify("Preencha todos os dados do endereço.");
             return false;
         }
@@ -830,15 +819,9 @@ function createOrder() {
         subtotal: totals.subtotal,
         deliveryFee: totals.fee,
         total: totals.total,
-
-        // O pedido começa como recebido.
-        // A avaliação não participa do status.
         status: "recebido",
-
-        // Avaliação é opcional.
         reviewed: false,
         reviewedAt: null,
-
         test: true
     };
 
@@ -847,9 +830,7 @@ function createOrder() {
     orders.unshift(order);
     activeOrder = order;
 
-    if (!save(CONFIG.keys.orders, orders)) {
-        return null;
-    }
+    if (!save(CONFIG.keys.orders, orders)) return null;
 
     save(CONFIG.keys.active, activeOrder);
 
@@ -999,8 +980,6 @@ function openTracking(order = null) {
     const reviewButton = $("#btnReviewOrderOpen");
 
     if (reviewButton) {
-        // A avaliação só aparece depois da entrega.
-        // Ela nunca é obrigatória.
         reviewButton.hidden = selected.status !== "entregue";
 
         const alreadyReviewed = reviews.some(
@@ -1108,8 +1087,6 @@ function setupTracking() {
             return;
         }
 
-        // IMPORTANTE:
-        // Entregar o pedido não exige avaliação.
         const updated = updateOrder(order.id, {
             status: "entregue",
             deliveredAt: new Date().toISOString()
@@ -1137,7 +1114,6 @@ function setupTracking() {
 
 /* =====================================================
    AVALIAÇÕES
-   OPCIONAIS — NÃO ALTERAM O STATUS DO PEDIDO
 ===================================================== */
 
 function openReview(order = null) {
@@ -1170,8 +1146,9 @@ function openReview(order = null) {
         star.setAttribute("aria-pressed", "false");
     });
 
-    $("#reviewTrackingOrderNumber") &&
-        ($("#reviewTrackingOrderNumber").textContent = selected.id);
+    const orderNumber = $("#reviewTrackingOrderNumber");
+
+    if (orderNumber) orderNumber.textContent = selected.id;
 
     $("#orderTrackingOverlay")?.classList.remove("active");
     $("#reviewModalOverlay")?.classList.add("active");
@@ -1180,7 +1157,6 @@ function openReview(order = null) {
 function closeReview() {
     $("#reviewModalOverlay")?.classList.remove("active");
 
-    // Fechar a avaliação não modifica o pedido.
     currentRating = 0;
     currentReviewOrderId = null;
 }
@@ -1204,9 +1180,7 @@ function setupReviews() {
 
         const ratingInput = $("#reviewRating");
 
-        if (ratingInput) {
-            ratingInput.value = currentRating;
-        }
+        if (ratingInput) ratingInput.value = currentRating;
     });
 
     $("#btnReviewOrderOpen")?.addEventListener("click", () => {
@@ -1266,8 +1240,6 @@ function setupReviews() {
             return;
         }
 
-        // Marca apenas que foi avaliado.
-        // O status continua exatamente como estava: entregue.
         const updated = updateOrder(order.id, {
             reviewed: true,
             reviewedAt: review.createdAt
@@ -1312,16 +1284,12 @@ function setupFAQ() {
 
                 if (otherAnswer) otherAnswer.style.maxHeight = null;
 
-                otherQuestion?.setAttribute(
-                    "aria-expanded",
-                    "false"
-                );
+                otherQuestion?.setAttribute("aria-expanded", "false");
             });
 
             if (!wasOpen) {
                 item.classList.add("open");
                 answer.style.maxHeight = answer.scrollHeight + "px";
-
                 question.setAttribute("aria-expanded", "true");
             }
         });
@@ -1358,10 +1326,7 @@ function setupMobileMenu() {
     });
 
     document.addEventListener("click", event => {
-        if (
-            !nav.contains(event.target) &&
-            !toggle.contains(event.target)
-        ) {
+        if (!nav.contains(event.target) && !toggle.contains(event.target)) {
             closeMenu();
         }
     });
@@ -1424,10 +1389,7 @@ function setupBurgerExperience() {
         requestAnimationFrame(updateBurgerExperience);
     }
 
-    window.addEventListener("scroll", requestUpdate, {
-        passive: true
-    });
-
+    window.addEventListener("scroll", requestUpdate, { passive: true });
     window.addEventListener("resize", requestUpdate);
 
     updateBurgerExperience();
@@ -1440,9 +1402,7 @@ function setupBurgerExperience() {
 function setupHowSteps() {
     const steps = $$("[data-order-step]");
 
-    if (!steps.length || !("IntersectionObserver" in window)) {
-        return;
-    }
+    if (!steps.length || !("IntersectionObserver" in window)) return;
 
     const observer = new IntersectionObserver(entries => {
         entries.forEach(entry => {
@@ -1474,10 +1434,10 @@ function setupReveal() {
 
     const observer = new IntersectionObserver(entries => {
         entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                entry.target.classList.add("revealed");
-                observer.unobserve(entry.target);
-            }
+            if (!entry.isIntersecting) return;
+
+            entry.target.classList.add("revealed");
+            observer.unobserve(entry.target);
         });
     }, {
         threshold: 0.08
@@ -1498,17 +1458,12 @@ function setupScrollProgress() {
         const max =
             document.documentElement.scrollHeight - window.innerHeight;
 
-        const progress = max > 0
-            ? window.scrollY / max
-            : 0;
+        const progress = max > 0 ? window.scrollY / max : 0;
 
         bar.style.width = `${progress * 100}%`;
     }
 
-    window.addEventListener("scroll", update, {
-        passive: true
-    });
-
+    window.addEventListener("scroll", update, { passive: true });
     update();
 }
 
@@ -1518,9 +1473,7 @@ function setupScrollProgress() {
 
 function setupMasks() {
     $("#customerPhone")?.addEventListener("input", event => {
-        let value = event.target.value
-            .replace(/\D/g, "")
-            .slice(0, 11);
+        let value = event.target.value.replace(/\D/g, "").slice(0, 11);
 
         if (value.length > 10) {
             value = value.replace(
@@ -1533,19 +1486,14 @@ function setupMasks() {
                 "($1) $2-$3"
             );
         } else if (value.length > 2) {
-            value = value.replace(
-                /^(\d{2})(\d+)/,
-                "($1) $2"
-            );
+            value = value.replace(/^(\d{2})(\d+)/, "($1) $2");
         }
 
         event.target.value = value;
     });
 
     $("#cep")?.addEventListener("input", event => {
-        let value = event.target.value
-            .replace(/\D/g, "")
-            .slice(0, 8);
+        let value = event.target.value.replace(/\D/g, "").slice(0, 8);
 
         if (value.length > 5) {
             value = value.replace(
@@ -1574,12 +1522,12 @@ function setupModals() {
         if (!overlay) return;
 
         overlay.addEventListener("click", event => {
-            if (event.target === overlay) {
-                if (selector === "#reviewModalOverlay") {
-                    closeReview();
-                } else {
-                    overlay.classList.remove("active");
-                }
+            if (event.target !== overlay) return;
+
+            if (selector === "#reviewModalOverlay") {
+                closeReview();
+            } else {
+                overlay.classList.remove("active");
             }
         });
     });
@@ -1601,20 +1549,590 @@ function setupModals() {
 }
 
 /* =====================================================
-   INICIALIZAÇÃO
+   EFEITOS VISUAIS — CSS DINÂMICO
+   Mantém os efeitos disponíveis mesmo sem depender
+   de novos elementos escritos no HTML.
+===================================================== */
+
+function setupEffectsStyles() {
+    if ($("#chicEffectsStyles")) return;
+
+    const style = document.createElement("style");
+    style.id = "chicEffectsStyles";
+
+    style.textContent = `
+        .chic-cursor,
+        .chic-cursor-glow {
+            position: fixed;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            z-index: 100001;
+            border-radius: 50%;
+            opacity: 0;
+            will-change: transform;
+        }
+
+        .chic-cursor {
+            width: 9px;
+            height: 9px;
+            background: #d6a94f;
+            box-shadow: 0 0 12px rgba(214,169,79,.7);
+            transition: width .2s ease, height .2s ease,
+                opacity .2s ease;
+        }
+
+        .chic-cursor-glow {
+            width: 34px;
+            height: 34px;
+            border: 1px solid rgba(214,169,79,.65);
+            background: rgba(214,169,79,.08);
+            transition: width .2s ease, height .2s ease,
+                border-color .2s ease;
+        }
+
+        .chic-cursor.is-visible,
+        .chic-cursor-glow.is-visible {
+            opacity: 1;
+        }
+
+        .chic-cursor.is-hovering {
+            width: 15px;
+            height: 15px;
+        }
+
+        .chic-cursor-glow.is-hovering {
+            width: 52px;
+            height: 52px;
+            border-color: rgba(214,169,79,.95);
+        }
+
+        .chic-cursor.is-clicking {
+            transform: translate(-50%,-50%) scale(.65);
+        }
+
+        .site-loader {
+            position: fixed;
+            inset: 0;
+            z-index: 100000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #090909;
+            color: #fff;
+            opacity: 1;
+            visibility: visible;
+            transition: opacity .65s ease, visibility .65s ease;
+        }
+
+        .site-loader.is-hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .loader-content {
+            width: min(320px, calc(100% - 48px));
+            text-align: center;
+        }
+
+        .loader-logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 76px;
+            height: 76px;
+            margin: 0 auto 24px;
+            border: 1px solid rgba(214,169,79,.5);
+            border-radius: 22px;
+            color: #d6a94f;
+            font-family: Georgia, serif;
+            font-size: 36px;
+            box-shadow: 0 0 40px rgba(214,169,79,.12);
+            animation: chicLoaderPulse 1.8s ease-in-out infinite;
+        }
+
+        .loader-content h2 {
+            margin: 0 0 8px;
+            color: #f7f1e5;
+            font-size: 22px;
+            letter-spacing: 2px;
+        }
+
+        .loader-content p {
+            margin: 0 0 24px;
+            color: #a9a39a;
+            font-size: 12px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .loader-progress {
+            height: 3px;
+            overflow: hidden;
+            border-radius: 20px;
+            background: rgba(255,255,255,.1);
+        }
+
+        .loader-progress-bar {
+            width: 0;
+            height: 100%;
+            border-radius: inherit;
+            background: linear-gradient(90deg,#9b7130,#f0cf82);
+            transition: width .25s ease;
+        }
+
+        .loader-status {
+            display: block;
+            margin-top: 12px;
+            color: #77716a;
+            font-size: 11px;
+        }
+
+        @keyframes chicLoaderPulse {
+            0%,100% { transform: scale(1); }
+            50% { transform: scale(1.06); }
+        }
+
+        .tilt-card {
+            position: relative;
+            transform-style: preserve-3d;
+            will-change: transform;
+            --tilt-x: 0deg;
+            --tilt-y: 0deg;
+            --tilt-scale: 1;
+        }
+
+        .tilt-card.tilt-active {
+            transform:
+                perspective(900px)
+                rotateX(var(--tilt-x))
+                rotateY(var(--tilt-y))
+                scale(var(--tilt-scale));
+            transition: transform .12s ease-out;
+        }
+
+        .tilt-glare {
+            position: absolute;
+            inset: 0;
+            z-index: 5;
+            pointer-events: none;
+            border-radius: inherit;
+            opacity: 0;
+            background: radial-gradient(
+                circle at var(--glare-x,50%) var(--glare-y,50%),
+                rgba(255,255,255,.18),
+                transparent 55%
+            );
+            transition: opacity .2s ease;
+        }
+
+        .tilt-card.is-tilting .tilt-glare {
+            opacity: 1;
+        }
+
+        .magnetic-element {
+            transition: translate .25s ease;
+            will-change: translate;
+        }
+
+        .menu-card,
+        .feature-card,
+        .review-card {
+            transition: box-shadow .35s ease, border-color .35s ease;
+        }
+
+        .menu-card:hover,
+        .feature-card:hover,
+        .review-card:hover {
+            box-shadow: 0 18px 48px rgba(0,0,0,.25);
+        }
+
+        .menu-card-image img {
+            transition: transform .65s cubic-bezier(.2,.7,.2,1);
+        }
+
+        .menu-card:hover .menu-card-image img {
+            transform: scale(1.055);
+        }
+
+        .btn,
+        button {
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        @media (hover: none), (pointer: coarse) {
+            .chic-cursor,
+            .chic-cursor-glow {
+                display: none !important;
+            }
+
+            .tilt-card,
+            .tilt-card.tilt-active {
+                transform: none !important;
+            }
+
+            .tilt-glare {
+                display: none !important;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .chic-cursor,
+            .chic-cursor-glow,
+            .site-loader,
+            .loader-logo,
+            .tilt-card,
+            .tilt-glare,
+            .magnetic-element {
+                animation: none !important;
+                transition-duration: .01ms !important;
+            }
+        }
+    `;
+
+    document.head.appendChild(style);
+}
+
+/* =====================================================
+   LOADING EFFECT
+===================================================== */
+
+function setupLoadingEffect() {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        return;
+    }
+
+    if ($("#chicSiteLoader")) return;
+
+    const loader = document.createElement("div");
+    loader.id = "chicSiteLoader";
+    loader.className = "site-loader";
+
+    loader.innerHTML = `
+        <div class="loader-content">
+            <div class="loader-logo">C</div>
+            <h2>OSASCO CHIC</h2>
+            <p>Hamburgueria artesanal</p>
+
+            <div class="loader-progress">
+                <div class="loader-progress-bar"></div>
+            </div>
+
+            <span class="loader-status">Preparando sua experiência...</span>
+        </div>
+    `;
+
+    document.body.appendChild(loader);
+
+    const progress = $(".loader-progress-bar", loader);
+    const status = $(".loader-status", loader);
+
+    const startedAt = Date.now();
+    let currentProgress = 0;
+    let finished = false;
+
+    const progressTimer = setInterval(() => {
+        if (finished) return;
+
+        currentProgress = Math.min(
+            90,
+            currentProgress + Math.random() * 13 + 4
+        );
+
+        if (progress) {
+            progress.style.width = `${currentProgress}%`;
+        }
+
+        if (status) {
+            status.textContent = currentProgress < 40
+                ? "Preparando sua experiência..."
+                : currentProgress < 75
+                    ? "Carregando cardápio..."
+                    : "Quase tudo pronto...";
+        }
+    }, 160);
+
+    function finishLoading() {
+        if (finished) return;
+
+        finished = true;
+        clearInterval(progressTimer);
+
+        const elapsed = Date.now() - startedAt;
+        const wait = Math.max(0, 850 - elapsed);
+
+        setTimeout(() => {
+            if (progress) progress.style.width = "100%";
+            if (status) status.textContent = "Tudo pronto!";
+
+            setTimeout(() => {
+                loader.classList.add("is-hidden");
+
+                setTimeout(() => {
+                    loader.remove();
+                }, 700);
+            }, 220);
+        }, wait);
+    }
+
+    if (document.readyState === "complete") {
+        finishLoading();
+    } else {
+        window.addEventListener("load", finishLoading, { once: true });
+    }
+
+    // Evita loader preso em conexões lentas.
+    setTimeout(finishLoading, 4500);
+}
+
+/* =====================================================
+   CURSOR EFFECT
+===================================================== */
+
+function setupCursorEffects() {
+    const isDesktop = window.matchMedia(
+        "(hover: hover) and (pointer: fine)"
+    ).matches;
+
+    const reducedMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    if (!isDesktop || reducedMotion) return;
+
+    if ($("#chicCursor")) return;
+
+    const cursor = document.createElement("div");
+    cursor.id = "chicCursor";
+    cursor.className = "chic-cursor";
+
+    const glow = document.createElement("div");
+    glow.id = "chicCursorGlow";
+    glow.className = "chic-cursor-glow";
+
+    document.body.append(cursor, glow);
+
+    let mouseX = -100;
+    let mouseY = -100;
+    let glowX = -100;
+    let glowY = -100;
+    let animationFrame = null;
+
+    function animateCursor() {
+        glowX += (mouseX - glowX) * 0.16;
+        glowY += (mouseY - glowY) * 0.16;
+
+        cursor.style.transform =
+            `translate3d(${mouseX}px,${mouseY}px,0) translate(-50%,-50%)`;
+
+        glow.style.transform =
+            `translate3d(${glowX}px,${glowY}px,0) translate(-50%,-50%)`;
+
+        animationFrame = requestAnimationFrame(animateCursor);
+    }
+
+    document.addEventListener("mousemove", event => {
+        mouseX = event.clientX;
+        mouseY = event.clientY;
+
+        cursor.classList.add("is-visible");
+        glow.classList.add("is-visible");
+
+        if (!animationFrame) {
+            animationFrame = requestAnimationFrame(animateCursor);
+        }
+    }, { passive: true });
+
+    document.addEventListener("mouseleave", () => {
+        cursor.classList.remove("is-visible");
+        glow.classList.remove("is-visible");
+    });
+
+    document.addEventListener("mouseenter", () => {
+        cursor.classList.add("is-visible");
+        glow.classList.add("is-visible");
+    });
+
+    document.addEventListener("mouseover", event => {
+        const interactive = event.target.closest(
+            "a, button, input, textarea, select, [role='button'], .menu-card"
+        );
+
+        cursor.classList.toggle("is-hovering", Boolean(interactive));
+        glow.classList.toggle("is-hovering", Boolean(interactive));
+    });
+
+    document.addEventListener("mousedown", () => {
+        cursor.classList.add("is-clicking");
+    });
+
+    document.addEventListener("mouseup", () => {
+        cursor.classList.remove("is-clicking");
+    });
+}
+
+/* =====================================================
+   MAGNETIC HOVER EFFECT
+===================================================== */
+
+function setupMagneticEffects() {
+    const isDesktop = window.matchMedia(
+        "(hover: hover) and (pointer: fine)"
+    ).matches;
+
+    const reducedMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    if (!isDesktop || reducedMotion) return;
+
+    const elements = $$(
+        ".btn, .header-actions button, .add-product-btn, .whatsapp-float"
+    );
+
+    elements.forEach(element => {
+        if (element.dataset.magneticReady === "true") return;
+
+        element.dataset.magneticReady = "true";
+        element.classList.add("magnetic-element");
+
+        element.addEventListener("mousemove", event => {
+            const rect = element.getBoundingClientRect();
+
+            const x = event.clientX - rect.left - rect.width / 2;
+            const y = event.clientY - rect.top - rect.height / 2;
+
+            element.style.translate =
+                `${x * 0.10}px ${y * 0.10}px`;
+        });
+
+        element.addEventListener("mouseleave", () => {
+            element.style.translate = "0 0";
+        });
+    });
+}
+
+/* =====================================================
+   TILT CARD EFFECT
+===================================================== */
+
+function setupTiltCards() {
+    const isDesktop = window.matchMedia(
+        "(hover: hover) and (pointer: fine)"
+    ).matches;
+
+    const reducedMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    if (!isDesktop || reducedMotion) return;
+
+    const cards = $$(".menu-card, .feature-card, .review-card");
+
+    cards.forEach(card => {
+        if (card.dataset.tiltReady === "true") return;
+
+        card.dataset.tiltReady = "true";
+        card.classList.add("tilt-card");
+
+        const glare = document.createElement("div");
+        glare.className = "tilt-glare";
+
+        if (getComputedStyle(card).position === "static") {
+            card.style.position = "relative";
+        }
+
+        card.appendChild(glare);
+
+        card.addEventListener("mousemove", event => {
+            const rect = card.getBoundingClientRect();
+
+            const x = (event.clientX - rect.left) / rect.width;
+            const y = (event.clientY - rect.top) / rect.height;
+
+            const rotateY = (x - 0.5) * 9;
+            const rotateX = (0.5 - y) * 9;
+
+            card.style.setProperty("--tilt-x", `${rotateX}deg`);
+            card.style.setProperty("--tilt-y", `${rotateY}deg`);
+            card.style.setProperty("--tilt-scale", "1.015");
+
+            card.style.setProperty("--glare-x", `${x * 100}%`);
+            card.style.setProperty("--glare-y", `${y * 100}%`);
+
+            card.classList.add("tilt-active", "is-tilting");
+        });
+
+        card.addEventListener("mouseleave", () => {
+            card.style.setProperty("--tilt-x", "0deg");
+            card.style.setProperty("--tilt-y", "0deg");
+            card.style.setProperty("--tilt-scale", "1");
+
+            card.classList.remove("is-tilting");
+
+            setTimeout(() => {
+                card.classList.remove("tilt-active");
+            }, 120);
+        });
+    });
+}
+
+/* =====================================================
+   HOVER EFFECTS
+===================================================== */
+
+function setupHoverEffects() {
+    const interactiveElements = $$(
+        "button, .btn, .menu-card, .feature-card, .review-card, .faq-item"
+    );
+
+    interactiveElements.forEach(element => {
+        if (element.dataset.hoverReady === "true") return;
+
+        element.dataset.hoverReady = "true";
+
+        element.addEventListener("pointerdown", () => {
+            element.classList.add("is-pressed");
+        });
+
+        ["pointerup", "pointerleave", "pointercancel"].forEach(name => {
+            element.addEventListener(name, () => {
+                element.classList.remove("is-pressed");
+            });
+        });
+    });
+}
+
+/* =====================================================
+   INICIALIZAÇÃO DOS EFEITOS
+===================================================== */
+
+function setupVisualEffects() {
+    setupEffectsStyles();
+    setupLoadingEffect();
+    setupCursorEffects();
+    setupMagneticEffects();
+    setupTiltCards();
+    setupHoverEffects();
+}
+
+/* =====================================================
+   INICIALIZAÇÃO GERAL
 ===================================================== */
 
 function init() {
     console.info("Iniciando Osasco Chic...");
 
-    // Salva o carrinho normalizado.
     save(CONFIG.keys.cart, cart);
 
-    // Recupera os dados atuais.
     loadOrders();
 
     reviews = read(CONFIG.keys.reviews, []);
     if (!Array.isArray(reviews)) reviews = [];
+
+    // Efeitos visuais.
+    setupVisualEffects();
 
     // Cardápio e carrinho.
     renderProducts();
@@ -1648,6 +2166,11 @@ function init() {
     setupMasks();
     setupModals();
 
+    // Reaplica efeitos após renderização.
+    setupTiltCards();
+    setupMagneticEffects();
+    setupHoverEffects();
+
     console.info("Osasco Chic iniciado corretamente.");
 }
 
@@ -1656,4 +2179,3 @@ if (document.readyState === "loading") {
 } else {
     init();
 }
-

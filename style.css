@@ -1,6 +1,7 @@
 /* =========================================================
-   OSASCO CHIC — CSS CORRIGIDO
-   Compatível com os seletores do HTML e script.js
+   OSASCO CHIC — CSS COMPLETO
+   Visual premium preto e dourado
+   Correções: Meus Pedidos mobile e upload de avaliação
 ========================================================= */
 
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap');
@@ -1435,6 +1436,8 @@ img {
     to { opacity: 1; transform: translateY(0); }
 }
 
+/* CABEÇALHO ETAPAS */
+
 .drawer-step-heading {
     display: flex;
     align-items: center;
@@ -2662,6 +2665,133 @@ body.js-ready [data-reveal].revealed {
 
     .how-step {
         min-height: 150px;
+    }
+}
+
+/* =========================================================
+   CORREÇÃO 1 — MEUS PEDIDOS NO MOBILE
+========================================================= */
+
+@media (max-width: 760px) {
+    .header-actions #btnMyOrder {
+        display: inline-flex !important;
+        flex: 0 1 auto;
+        align-items: center;
+        justify-content: center;
+        min-height: 40px;
+        padding: 0 10px;
+        border-radius: 10px;
+        font-size: 10px;
+        white-space: nowrap;
+        gap: 5px;
+    }
+
+    .header-actions {
+        flex-shrink: 0;
+        gap: 6px;
+    }
+
+    .header-actions .btn-cart,
+    .header-actions .menu-toggle {
+        flex: 0 0 40px;
+        width: 40px;
+        height: 40px;
+    }
+}
+
+@media (max-width: 380px) {
+    .logo {
+        font-size: 17px;
+        letter-spacing: 1px;
+    }
+
+    .header-actions #btnMyOrder {
+        padding-inline: 7px;
+        font-size: 9px;
+    }
+
+    .header-container {
+        gap: 5px;
+    }
+}
+
+/* =========================================================
+   CORREÇÃO 2 — UPLOAD DE FOTOS DA AVALIAÇÃO
+========================================================= */
+
+#reviewPhotos {
+    display: block;
+    width: 100%;
+    min-height: 58px;
+    margin-top: 10px;
+    padding: 9px;
+    border: 1px dashed rgba(214,173,101,.4);
+    border-radius: 13px;
+    background: linear-gradient(145deg, #211e18, #151411);
+    color: var(--muted);
+    font-size: 11px;
+    cursor: pointer;
+    transition: border-color .25s, background .25s, box-shadow .25s;
+}
+
+#reviewPhotos:hover {
+    border-color: var(--gold);
+    background: #252017;
+}
+
+#reviewPhotos:focus-visible {
+    outline: none;
+    border-color: var(--gold-light);
+    box-shadow: 0 0 0 3px rgba(214,173,101,.13);
+}
+
+#reviewPhotos::file-selector-button {
+    min-height: 37px;
+    margin-right: 12px;
+    padding: 0 15px;
+    border: 0;
+    border-radius: 9px;
+    background: linear-gradient(135deg, #e6c78d, #c99c55);
+    color: #17120a;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 10px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: filter .2s, transform .2s;
+}
+
+#reviewPhotos::file-selector-button:hover {
+    filter: brightness(1.12);
+    transform: translateY(-1px);
+}
+
+#reviewPhotos::-webkit-file-upload-button {
+    min-height: 37px;
+    margin-right: 12px;
+    padding: 0 15px;
+    border: 0;
+    border-radius: 9px;
+    background: linear-gradient(135deg, #e6c78d, #c99c55);
+    color: #17120a;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 10px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+@media (max-width: 760px) {
+    #reviewPhotos {
+        min-height: 55px;
+        padding: 8px;
+        font-size: 10px;
+    }
+
+    #reviewPhotos::file-selector-button,
+    #reviewPhotos::-webkit-file-upload-button {
+        min-height: 35px;
+        padding-inline: 12px;
+        margin-right: 8px;
+        font-size: 9px;
     }
 }
 

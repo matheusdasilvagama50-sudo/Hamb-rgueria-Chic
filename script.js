@@ -2,8 +2,8 @@
 
 /* =====================================================
    OSASCO CHIC — SCRIPT PRINCIPAL
-   Versão corrigida para o HTML enviado.
-   Sem Supabase. Pedidos armazenados no navegador.
+   Versão completa corrigida.
+   Sem Supabase — armazenamento local.
 ===================================================== */
 
 const CONFIG = {
@@ -17,13 +17,17 @@ const CONFIG = {
     }
 };
 
-const $ = (s, parent = document) => parent.querySelector(s);
-const $$ = (s, parent = document) => [...parent.querySelectorAll(s)];
+const $ = (selector, parent = document) =>
+    parent.querySelector(selector);
 
-const money = value => Number(value || 0).toLocaleString("pt-BR", {
-    style: "currency",
-    currency: "BRL"
-});
+const $$ = (selector, parent = document) =>
+    [...parent.querySelectorAll(selector)];
+
+const money = value =>
+    Number(value || 0).toLocaleString("pt-BR", {
+        style: "currency",
+        currency: "BRL"
+    });
 
 function read(key, fallback) {
     try {
@@ -35,7 +39,14 @@ function read(key, fallback) {
 }
 
 function save(key, value) {
-    localStorage.setItem(key, JSON.stringify(value));
+    try {
+        localStorage.setItem(key, JSON.stringify(value));
+        return true;
+    } catch (error) {
+        console.error("Erro ao salvar:", error);
+        notify("Não foi possível salvar os dados no navegador.");
+        return false;
+    }
 }
 
 function escapeHTML(value) {
@@ -127,6 +138,24 @@ let orders = read(CONFIG.keys.orders, []);
 let reviews = read(CONFIG.keys.reviews, []);
 let activeOrder = read(CONFIG.keys.active, null);
 
+if (!Array.isArray(cart)) cart = [];
+if (!Array.isArray(orders)) orders = [];
+if (!Array.isArray(reviews)) reviews = [];
+
+cart = cart
+    .filter(item => item && item.id && PRODUCTS.some(p => p.id === item.id))
+    .map(item => {
+        const product = PRODUCTS.find(p => p.id === item.id);
+
+        return {
+            id: product.id,
+            name: product.name,
+            price: product.price,
+            image: product.image,
+            quantity: Math.max(1, Number(item.quantity) || 1)
+        };
+    });
+
 let selectedCategory = "all";
 let checkoutData = null;
 let currentRating = 0;
@@ -142,16 +171,33 @@ function notify(message) {
         toast = document.createElement("div");
         toast.id = "chicToast";
         toast.className = "chic-toast";
+
+        Object.assign(toast.style, {
+            position: "fixed",
+            left: "50%",
+            bottom: "25px",
+            transform: "translateX(-50%)",
+            zIndex: "99999",
+            background: "#202020",
+            color: "#fff",
+            padding: "14px 22px",
+            borderRadius: "12px",
+            boxShadow: "0 8px 30px rgba(0,0,0,.3)",
+            opacity: "0",
+            pointerEvents: "none",
+            transition: "opacity .25s ease"
+        });
+
         document.body.appendChild(toast);
     }
 
     toast.textContent = message;
-    toast.classList.add("show");
+    toast.style.opacity = "1";
 
     clearTimeout(toast.timer);
 
     toast.timer = setTimeout(() => {
-        toast.classList.remove("show");
+        toast.style.opacity = "0";
     }, 2800);
 }
 
@@ -161,7 +207,11 @@ function notify(message) {
 
 function renderProducts() {
     const grid = $("#menuGrid");
-    if (!grid) return;
+
+    if (!grid) {
+        console.error("Elemento #menuGrid não encontrado.");
+        return;
+    }
 
     const products = selectedCategory === "all"
         ? PRODUCTS
@@ -174,8 +224,9 @@ function renderProducts() {
                     src="${product.image}"
                     alt="${escapeHTML(product.name)}"
                     loading="lazy"
-                    onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=900';"
+                    onerror="this.onerror=null;this.style.opacity='.2';"
                 >
+
                 ${product.tag
                     ? `<span class="product-tag">${escapeHTML(product.tag)}</span>`
                     : ""}
@@ -197,9 +248,10 @@ function renderProducts() {
                         class="btn btn-primary add-product-btn"
                         type="button"
                         data-add-product="${product.id}"
+                        data-add-to-cart="${product.id}"
                     >
                         <span>Adicionar</span>
-                        <span>+</span>
+                        <span aria-hidden="true">+</span>
                     </button>
                 </div>
             </div>
@@ -227,21 +279,30 @@ function setupFilters() {
 ===================================================== */
 
 function getCartCount() {
-    return cart.reduce((sum, item) => sum + item.quantity, 0);
+    return cart.reduce(
+        (sum, item) => sum + Number(item.quantity || 0),
+        0
+    );
 }
 
 function getSubtotal() {
     return cart.reduce(
-        (sum, item) => sum + item.price * item.quantity,
+        (sum, item) =>
+            sum + Number(item.price) * Number(item.quantity),
         0
     );
 }
 
 function addToCart(id) {
-    const product = PRODUCTS.find(p => p.id === id);
-    if (!product) return;
+    const product = PRODUCTS.find(p => p.id === String(id));
 
-    const existing = cart.find(item => item.id === id);
+    if (!product) {
+        notify("Produto não encontrado.");
+        console.error("ID inválido:", id);
+        return;
+    }
+
+    const existing = cart.find(item => item.id === product.id);
 
     if (existing) {
         existing.quantity++;
@@ -255,10 +316,12 @@ function addToCart(id) {
         });
     }
 
-    save(CONFIG.keys.cart, cart);
-    renderCart();
+    if (!save(CONFIG.keys.cart, cart)) return;
 
+    renderCart();
     notify(`${product.name} adicionado ao carrinho!`);
+
+    console.log("Produto adicionado:", product.name, cart);
 }
 
 function changeQuantity(id, amount) {
@@ -336,60 +399,102 @@ function renderCart() {
     if (empty) empty.hidden = count !== 0;
     if (footer) footer.hidden = count === 0;
 
-    if ($("#cartSubtotal")) {
-        $("#cartSubtotal").textContent = money(subtotal);
+    const subtotalElement = $("#cartSubtotal");
+    if (subtotalElement) {
+        subtotalElement.textContent = money(subtotal);
     }
 
-    // Contador do cabeçalho
     const badge = $("#cartBadge");
+
     if (badge) {
         badge.textContent = count;
         badge.classList.toggle("has-items", count > 0);
     }
 
-    // Barra mobile
     const mobileBar = $("#mobileCartBar");
+
     if (mobileBar) {
         mobileBar.classList.toggle("visible", count > 0);
     }
 
     const mobileCount = $("#mobileCartCount");
+
     if (mobileCount) {
         mobileCount.textContent =
             `${count} ${count === 1 ? "item" : "itens"}`;
     }
 
     const mobileTotal = $("#mobileCartTotal");
+
     if (mobileTotal) {
         mobileTotal.textContent = money(subtotal);
     }
 }
 
+/* =====================================================
+   EVENTOS DO CARRINHO — CORREÇÃO PRINCIPAL
+===================================================== */
+
 function setupCartEvents() {
+    if (document.documentElement.dataset.cartReady === "true") {
+        return;
+    }
+
+    document.documentElement.dataset.cartReady = "true";
+
     document.addEventListener("click", event => {
-        const add = event.target.closest("[data-add-product]");
-        if (add) {
-            addToCart(add.dataset.addProduct);
+        const target = event.target;
+
+        if (!(target instanceof Element)) return;
+
+        // Reconhece os dois atributos usados no HTML.
+        const addButton = target.closest(
+            "[data-add-product], [data-add-to-cart]"
+        );
+
+        if (addButton) {
+            event.preventDefault();
+
+            const productId =
+                addButton.dataset.addProduct ||
+                addButton.dataset.addToCart ||
+                addButton.closest("[data-product-id]")?.dataset.productId;
+
+            if (!productId) {
+                notify("Não foi possível identificar o produto.");
+                console.error("Botão sem ID:", addButton);
+                return;
+            }
+
+            addToCart(productId);
             return;
         }
 
-        const plus = event.target.closest("[data-cart-plus]");
+        const plus = target.closest("[data-cart-plus]");
+
         if (plus) {
+            event.preventDefault();
             changeQuantity(plus.dataset.cartPlus, 1);
             return;
         }
 
-        const minus = event.target.closest("[data-cart-minus]");
+        const minus = target.closest("[data-cart-minus]");
+
         if (minus) {
+            event.preventDefault();
             changeQuantity(minus.dataset.cartMinus, -1);
             return;
         }
 
-        const remove = event.target.closest("[data-cart-remove]");
+        const remove = target.closest("[data-cart-remove]");
+
         if (remove) {
+            event.preventDefault();
             removeFromCart(remove.dataset.cartRemove);
         }
-    });
+    }, true);
+
+    console.info("Eventos do carrinho ativados.");
 }
 
 /* =====================================================
@@ -400,7 +505,9 @@ function openCart() {
     $("#cartDrawer")?.classList.add("active");
     $("#cartOverlay")?.classList.add("active");
     document.body.classList.add("cart-open");
+
     renderCart();
+    showStep("stepCart");
 }
 
 function closeCart() {
@@ -410,19 +517,11 @@ function closeCart() {
 }
 
 function setupCartOpening() {
-    // ID REAL DO SEU HTML
     $("#btnCartOpen")?.addEventListener("click", openCart);
-
-    // Botão mobile real
     $("#btnMobileViewCart")?.addEventListener("click", openCart);
-
-    // Fechar pelo botão real
     $("#btnCloseCart")?.addEventListener("click", closeCart);
-
-    // Fechar pelo fundo
     $("#cartOverlay")?.addEventListener("click", closeCart);
 
-    // Voltar a escolher produtos
     $("#btnContinueShopping")?.addEventListener("click", closeCart);
 
     $("#btnGoMenu")?.addEventListener("click", () => {
@@ -501,7 +600,7 @@ function setupDelivery() {
 }
 
 /* =====================================================
-   DADOS DO CHECKOUT
+   CHECKOUT
 ===================================================== */
 
 function valueOf(selector) {
@@ -537,7 +636,7 @@ function validateCheckout(data) {
         return false;
     }
 
-    if (isDelivery()) {
+    if (data.type.toLowerCase() === "entrega") {
         if (
             !data.cep ||
             !data.street ||
@@ -563,6 +662,7 @@ function validateCheckout(data) {
 
 function getTotals(data) {
     const subtotal = getSubtotal();
+
     const fee = data.type.toLowerCase() === "entrega"
         ? CONFIG.deliveryFee
         : 0;
@@ -614,9 +714,11 @@ function renderSummary(data) {
         <div class="summary-section">
             <h3>Pagamento</h3>
             <p>${escapeHTML(data.payment)}</p>
+
             ${data.changeFor
                 ? `<p>Troco para: ${escapeHTML(data.changeFor)}</p>`
                 : ""}
+
             ${data.notes
                 ? `<p>Observações: ${escapeHTML(data.notes)}</p>`
                 : ""}
@@ -642,7 +744,6 @@ function renderSummary(data) {
 }
 
 function setupCheckout() {
-    // O HTML usa botão type="button", não submit.
     $("#btnReviewOrder")?.addEventListener("click", () => {
         if (!cart.length) {
             notify("Seu carrinho está vazio.");
@@ -665,7 +766,6 @@ function setupCheckout() {
             return;
         }
 
-        closeCart();
         $("#paymentModalOverlay")?.classList.add("active");
     });
 }
@@ -690,8 +790,10 @@ function createOrder() {
     };
 
     orders = read(CONFIG.keys.orders, []);
-    orders.unshift(order);
 
+    if (!Array.isArray(orders)) orders = [];
+
+    orders.unshift(order);
     activeOrder = order;
 
     save(CONFIG.keys.orders, orders);
@@ -721,6 +823,7 @@ function setupPayment() {
 
         updateDeliveryFields();
         showStep("stepCart");
+        closeCart();
 
         notify("Pedido de teste criado com sucesso!");
 
@@ -748,7 +851,13 @@ function setupPayment() {
 ===================================================== */
 
 function sendOrderWhatsApp(order) {
+    if (!order?.customer || !Array.isArray(order.items)) {
+        notify("Dados do pedido inválidos.");
+        return;
+    }
+
     const customer = order.customer;
+
     const items = order.items.map(item =>
         `${item.quantity}x ${item.name} — ${money(item.price * item.quantity)}`
     ).join("\n");
@@ -783,11 +892,14 @@ function sendOrderWhatsApp(order) {
 }
 
 /* =====================================================
-   MEUS PEDIDOS / ACOMPANHAMENTO
+   ACOMPANHAMENTO DE PEDIDOS
 ===================================================== */
 
 function getLatestOrder() {
     orders = read(CONFIG.keys.orders, []);
+
+    if (!Array.isArray(orders)) orders = [];
+
     return orders[0] || null;
 }
 
@@ -822,17 +934,22 @@ function openTracking(order = null) {
     if (empty) empty.hidden = true;
     if (content) content.hidden = false;
 
-    $("#trackingOrderNumber").textContent = selected.id;
-    $("#trackingStatus").textContent = getStatusLabel(selected.status);
+    const number = $("#trackingOrderNumber");
+    const status = $("#trackingStatus");
+
+    if (number) number.textContent = selected.id;
+    if (status) status.textContent = getStatusLabel(selected.status);
 
     updateTimeline(selected.status);
 
     const reviewButton = $("#btnReviewOrderOpen");
+
     if (reviewButton) {
         reviewButton.hidden = selected.status !== "entregue";
     }
 
     const advanceButton = $("#btnAdvanceTestStatus");
+
     if (advanceButton) {
         advanceButton.hidden = selected.status === "entregue";
     }
@@ -905,11 +1022,49 @@ function setupTracking() {
         openTracking(order);
         notify("Status atualizado para teste.");
     });
+
+    $("#btnReceivedOrder")?.addEventListener("click", () => {
+        const order = getLatestOrder();
+        if (!order) return;
+
+        order.status = "entregue";
+
+        orders[0] = order;
+        activeOrder = order;
+
+        save(CONFIG.keys.orders, orders);
+        save(CONFIG.keys.active, activeOrder);
+
+        openTracking(order);
+        notify("Pedido marcado como entregue.");
+    });
+
+    $("#btnMyOrderReview")?.addEventListener("click", () => {
+        const order = getLatestOrder();
+
+        if (order?.status === "entregue") {
+            openReview();
+        } else {
+            openTracking();
+        }
+    });
 }
 
 /* =====================================================
    AVALIAÇÕES
 ===================================================== */
+
+function openReview() {
+    const order = getLatestOrder();
+
+    if (!order || order.status !== "entregue") {
+        notify("A avaliação será liberada após a entrega.");
+        return;
+    }
+
+    $("#orderTrackingOverlay")?.classList.remove("active");
+    $("#reviewModalOverlay")?.classList.add("active");
+}
 
 function setupReviews() {
     const stars = $("#reviewStars");
@@ -928,25 +1083,14 @@ function setupReviews() {
             star.setAttribute("aria-pressed", String(active));
         });
 
-        $("#reviewRating").value = currentRating;
+        const ratingInput = $("#reviewRating");
+
+        if (ratingInput) {
+            ratingInput.value = currentRating;
+        }
     });
 
-    $("#btnReviewOrderOpen")?.addEventListener("click", () => {
-        const order = getLatestOrder();
-
-        if (!order) {
-            notify("Faça um pedido antes de avaliar.");
-            return;
-        }
-
-        if (order.status !== "entregue") {
-            notify("A avaliação será liberada após a entrega.");
-            return;
-        }
-
-        $("#orderTrackingOverlay")?.classList.remove("active");
-        $("#reviewModalOverlay")?.classList.add("active");
-    });
+    $("#btnReviewOrderOpen")?.addEventListener("click", openReview);
 
     $("#btnCloseReview")?.addEventListener("click", () => {
         $("#reviewModalOverlay")?.classList.remove("active");
@@ -954,6 +1098,13 @@ function setupReviews() {
 
     $("#reviewForm")?.addEventListener("submit", event => {
         event.preventDefault();
+
+        const order = getLatestOrder();
+
+        if (!order || order.status !== "entregue") {
+            notify("Você só pode avaliar um pedido entregue.");
+            return;
+        }
 
         if (!currentRating) {
             notify("Escolha uma quantidade de estrelas.");
@@ -964,8 +1115,16 @@ function setupReviews() {
 
         reviews = read(CONFIG.keys.reviews, []);
 
+        if (!Array.isArray(reviews)) reviews = [];
+
+        if (reviews.some(review => review.orderId === order.id)) {
+            notify("Este pedido já foi avaliado.");
+            return;
+        }
+
         reviews.unshift({
             id: Date.now(),
+            orderId: order.id,
             rating: currentRating,
             description,
             createdAt: new Date().toISOString()
@@ -1009,12 +1168,17 @@ function setupFAQ() {
                 const otherQuestion = $(".faq-question", other);
 
                 if (otherAnswer) otherAnswer.style.maxHeight = null;
-                otherQuestion?.setAttribute("aria-expanded", "false");
+
+                otherQuestion?.setAttribute(
+                    "aria-expanded",
+                    "false"
+                );
             });
 
             if (!wasOpen) {
                 item.classList.add("open");
                 answer.style.maxHeight = answer.scrollHeight + "px";
+
                 question.setAttribute("aria-expanded", "true");
             }
         });
@@ -1061,10 +1225,8 @@ function setupMobileMenu() {
 }
 
 /* =====================================================
-   HAMBÚRGUER 3D — CORREÇÃO
-   IMPORTANTE:
-   Não alteramos transform, posição, tamanho ou escala
-   das camadas. O CSS continua controlando a ilustração.
+   HAMBÚRGUER VISUAL
+   Não altera transforms nem posicionamento das camadas.
 ===================================================== */
 
 function setupBurgerExperience() {
@@ -1073,6 +1235,7 @@ function setupBurgerExperience() {
     if (!stage) return;
 
     const infoCards = $$("[data-burger-info]");
+    const layers = $$(".burger-layer");
 
     if (!infoCards.length) return;
 
@@ -1100,8 +1263,14 @@ function setupBurgerExperience() {
             card.classList.toggle("active", i === index);
         });
 
-        // Não mexemos nos transforms das camadas.
-        // Isso preserva a posição original do hambúrguer.
+        const activeName = infoCards[index]?.dataset.burgerInfo;
+
+        layers.forEach(layer => {
+            layer.classList.toggle(
+                "is-active",
+                layer.dataset.layer === activeName
+            );
+        });
 
         ticking = false;
     }
@@ -1207,7 +1376,9 @@ function setupScrollProgress() {
 
 function setupMasks() {
     $("#customerPhone")?.addEventListener("input", event => {
-        let value = event.target.value.replace(/\D/g, "").slice(0, 11);
+        let value = event.target.value
+            .replace(/\D/g, "")
+            .slice(0, 11);
 
         if (value.length > 10) {
             value = value.replace(
@@ -1220,17 +1391,25 @@ function setupMasks() {
                 "($1) $2-$3"
             );
         } else if (value.length > 2) {
-            value = value.replace(/^(\d{2})(\d+)/, "($1) $2");
+            value = value.replace(
+                /^(\d{2})(\d+)/,
+                "($1) $2"
+            );
         }
 
         event.target.value = value;
     });
 
     $("#cep")?.addEventListener("input", event => {
-        let value = event.target.value.replace(/\D/g, "").slice(0, 8);
+        let value = event.target.value
+            .replace(/\D/g, "")
+            .slice(0, 8);
 
         if (value.length > 5) {
-            value = value.replace(/^(\d{5})(\d{1,3})$/, "$1-$2");
+            value = value.replace(
+                /^(\d{5})(\d{1,3})$/,
+                "$1-$2"
+            );
         }
 
         event.target.value = value;
@@ -1280,35 +1459,40 @@ function setupModals() {
 ===================================================== */
 
 function init() {
-    // Produtos e carrinho
+    console.info("Iniciando Osasco Chic...");
+
+    // Salva o carrinho normalizado.
+    save(CONFIG.keys.cart, cart);
+
+    // Cardápio e carrinho.
     renderProducts();
     renderCart();
 
-    // Interações
+    // Eventos.
     setupFilters();
     setupCartEvents();
     setupCartOpening();
 
-    // Compra
+    // Checkout.
     setupDelivery();
     setupCheckout();
     setupPayment();
 
-    // Pedidos e avaliações
+    // Pedidos e avaliações.
     setupTracking();
     setupReviews();
 
-    // Navegação e conteúdo
+    // Navegação.
     setupFAQ();
     setupMobileMenu();
     setupBurgerExperience();
     setupHowSteps();
 
-    // Animações
+    // Animações.
     setupReveal();
     setupScrollProgress();
 
-    // Utilidades
+    // Utilidades.
     setupMasks();
     setupModals();
 

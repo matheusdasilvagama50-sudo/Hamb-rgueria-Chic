@@ -2,8 +2,9 @@
 
 /* =====================================================
    OSASCO CHIC — SCRIPT PRINCIPAL
-   Versão completa corrigida.
+   Versão corrigida.
    Sem Supabase — armazenamento local.
+   Avaliação opcional: não altera o status do pedido.
 ===================================================== */
 
 const CONFIG = {
@@ -159,6 +160,53 @@ cart = cart
 let selectedCategory = "all";
 let checkoutData = null;
 let currentRating = 0;
+let currentReviewOrderId = null;
+
+/* =====================================================
+   PEDIDOS — FUNÇÕES CENTRAIS
+===================================================== */
+
+function loadOrders() {
+    const stored = read(CONFIG.keys.orders, []);
+    orders = Array.isArray(stored) ? stored : [];
+    return orders;
+}
+
+function findOrder(orderId) {
+    loadOrders();
+    return orders.find(order => order.id === orderId) || null;
+}
+
+function updateOrder(orderId, changes) {
+    loadOrders();
+
+    const index = orders.findIndex(order => order.id === orderId);
+
+    if (index === -1) {
+        return null;
+    }
+
+    orders[index] = {
+        ...orders[index],
+        ...changes
+    };
+
+    if (!save(CONFIG.keys.orders, orders)) {
+        return null;
+    }
+
+    if (activeOrder?.id === orderId) {
+        activeOrder = orders[index];
+        save(CONFIG.keys.active, activeOrder);
+    }
+
+    return orders[index];
+}
+
+function getLatestOrder() {
+    loadOrders();
+    return orders[0] || null;
+}
 
 /* =====================================================
    NOTIFICAÇÕES
@@ -320,8 +368,6 @@ function addToCart(id) {
 
     renderCart();
     notify(`${product.name} adicionado ao carrinho!`);
-
-    console.log("Produto adicionado:", product.name, cart);
 }
 
 function changeQuantity(id, amount) {
@@ -432,7 +478,7 @@ function renderCart() {
 }
 
 /* =====================================================
-   EVENTOS DO CARRINHO — CORREÇÃO PRINCIPAL
+   EVENTOS DO CARRINHO
 ===================================================== */
 
 function setupCartEvents() {
@@ -447,7 +493,6 @@ function setupCartEvents() {
 
         if (!(target instanceof Element)) return;
 
-        // Reconhece os dois atributos usados no HTML.
         const addButton = target.closest(
             "[data-add-product], [data-add-to-cart]"
         );
@@ -785,18 +830,27 @@ function createOrder() {
         subtotal: totals.subtotal,
         deliveryFee: totals.fee,
         total: totals.total,
+
+        // O pedido começa como recebido.
+        // A avaliação não participa do status.
         status: "recebido",
+
+        // Avaliação é opcional.
+        reviewed: false,
+        reviewedAt: null,
+
         test: true
     };
 
-    orders = read(CONFIG.keys.orders, []);
-
-    if (!Array.isArray(orders)) orders = [];
+    loadOrders();
 
     orders.unshift(order);
     activeOrder = order;
 
-    save(CONFIG.keys.orders, orders);
+    if (!save(CONFIG.keys.orders, orders)) {
+        return null;
+    }
+
     save(CONFIG.keys.active, activeOrder);
 
     cart = [];
@@ -815,6 +869,11 @@ function setupPayment() {
         }
 
         const order = createOrder();
+
+        if (!order) {
+            notify("Não foi possível salvar o pedido.");
+            return;
+        }
 
         $("#paymentModalOverlay")?.classList.remove("active");
 
@@ -895,14 +954,6 @@ function sendOrderWhatsApp(order) {
    ACOMPANHAMENTO DE PEDIDOS
 ===================================================== */
 
-function getLatestOrder() {
-    orders = read(CONFIG.keys.orders, []);
-
-    if (!Array.isArray(orders)) orders = [];
-
-    return orders[0] || null;
-}
-
 function getStatusLabel(status) {
     const labels = {
         recebido: "Pedido recebido",
@@ -916,7 +967,9 @@ function getStatusLabel(status) {
 }
 
 function openTracking(order = null) {
-    const selected = order || getLatestOrder();
+    const selected = order
+        ? findOrder(order.id) || order
+        : getLatestOrder();
 
     $("#orderTrackingOverlay")?.classList.add("active");
 
@@ -930,6 +983,7 @@ function openTracking(order = null) {
     }
 
     activeOrder = selected;
+    save(CONFIG.keys.active, activeOrder);
 
     if (empty) empty.hidden = true;
     if (content) content.hidden = false;
@@ -945,13 +999,25 @@ function openTracking(order = null) {
     const reviewButton = $("#btnReviewOrderOpen");
 
     if (reviewButton) {
+        // A avaliação só aparece depois da entrega.
+        // Ela nunca é obrigatória.
         reviewButton.hidden = selected.status !== "entregue";
+
+        const alreadyReviewed = reviews.some(
+            review => review.orderId === selected.id
+        );
+
+        reviewButton.textContent = alreadyReviewed
+            ? "Pedido avaliado"
+            : "Avaliar pedido";
     }
 
     const advanceButton = $("#btnAdvanceTestStatus");
 
     if (advanceButton) {
-        advanceButton.hidden = selected.status === "entregue";
+        advanceButton.hidden =
+            selected.status === "entregue" ||
+            selected.status === "cancelado";
     }
 }
 
@@ -1006,44 +1072,63 @@ function setupTracking() {
 
         const index = statuses.indexOf(order.status);
 
-        if (index >= statuses.length - 1) {
-            notify("O pedido já foi entregue.");
+        if (index === -1 || index >= statuses.length - 1) {
+            notify("Não é possível avançar o status deste pedido.");
             return;
         }
 
-        order.status = statuses[index + 1];
+        const updated = updateOrder(order.id, {
+            status: statuses[index + 1]
+        });
 
-        orders[0] = order;
-        activeOrder = order;
+        if (!updated) {
+            notify("Não foi possível atualizar o pedido.");
+            return;
+        }
 
-        save(CONFIG.keys.orders, orders);
-        save(CONFIG.keys.active, activeOrder);
-
-        openTracking(order);
+        openTracking(updated);
         notify("Status atualizado para teste.");
     });
 
     $("#btnReceivedOrder")?.addEventListener("click", () => {
         const order = getLatestOrder();
-        if (!order) return;
 
-        order.status = "entregue";
+        if (!order) {
+            notify("Você ainda não possui pedidos.");
+            return;
+        }
 
-        orders[0] = order;
-        activeOrder = order;
+        if (order.status === "cancelado") {
+            notify("Este pedido foi cancelado.");
+            return;
+        }
 
-        save(CONFIG.keys.orders, orders);
-        save(CONFIG.keys.active, activeOrder);
+        if (order.status === "entregue") {
+            notify("Este pedido já foi entregue.");
+            return;
+        }
 
-        openTracking(order);
-        notify("Pedido marcado como entregue.");
+        // IMPORTANTE:
+        // Entregar o pedido não exige avaliação.
+        const updated = updateOrder(order.id, {
+            status: "entregue",
+            deliveredAt: new Date().toISOString()
+        });
+
+        if (!updated) {
+            notify("Não foi possível atualizar o pedido.");
+            return;
+        }
+
+        openTracking(updated);
+        notify("Pedido marcado como entregue!");
     });
 
     $("#btnMyOrderReview")?.addEventListener("click", () => {
         const order = getLatestOrder();
 
         if (order?.status === "entregue") {
-            openReview();
+            openReview(order);
         } else {
             openTracking();
         }
@@ -1052,18 +1137,52 @@ function setupTracking() {
 
 /* =====================================================
    AVALIAÇÕES
+   OPCIONAIS — NÃO ALTERAM O STATUS DO PEDIDO
 ===================================================== */
 
-function openReview() {
-    const order = getLatestOrder();
+function openReview(order = null) {
+    const selected = order
+        ? findOrder(order.id) || order
+        : getLatestOrder();
 
-    if (!order || order.status !== "entregue") {
-        notify("A avaliação será liberada após a entrega.");
+    if (!selected || selected.status !== "entregue") {
+        notify("A avaliação fica disponível após a entrega.");
         return;
     }
 
+    const alreadyReviewed = reviews.some(
+        review => review.orderId === selected.id
+    );
+
+    if (alreadyReviewed) {
+        notify("Este pedido já foi avaliado. Obrigado!");
+        return;
+    }
+
+    currentReviewOrderId = selected.id;
+    currentRating = 0;
+
+    const ratingInput = $("#reviewRating");
+    if (ratingInput) ratingInput.value = "";
+
+    $$("[data-stars]").forEach(star => {
+        star.classList.remove("active");
+        star.setAttribute("aria-pressed", "false");
+    });
+
+    $("#reviewTrackingOrderNumber") &&
+        ($("#reviewTrackingOrderNumber").textContent = selected.id);
+
     $("#orderTrackingOverlay")?.classList.remove("active");
     $("#reviewModalOverlay")?.classList.add("active");
+}
+
+function closeReview() {
+    $("#reviewModalOverlay")?.classList.remove("active");
+
+    // Fechar a avaliação não modifica o pedido.
+    currentRating = 0;
+    currentReviewOrderId = null;
 }
 
 function setupReviews() {
@@ -1090,28 +1209,35 @@ function setupReviews() {
         }
     });
 
-    $("#btnReviewOrderOpen")?.addEventListener("click", openReview);
+    $("#btnReviewOrderOpen")?.addEventListener("click", () => {
+        const order = activeOrder || getLatestOrder();
+        openReview(order);
+    });
 
-    $("#btnCloseReview")?.addEventListener("click", () => {
-        $("#reviewModalOverlay")?.classList.remove("active");
+    $("#btnCloseReview")?.addEventListener("click", closeReview);
+
+    $("#reviewModalOverlay")?.addEventListener("click", event => {
+        if (event.target === $("#reviewModalOverlay")) {
+            closeReview();
+        }
     });
 
     $("#reviewForm")?.addEventListener("submit", event => {
         event.preventDefault();
 
-        const order = getLatestOrder();
+        const order = currentReviewOrderId
+            ? findOrder(currentReviewOrderId)
+            : getLatestOrder();
 
         if (!order || order.status !== "entregue") {
             notify("Você só pode avaliar um pedido entregue.");
             return;
         }
 
-        if (!currentRating) {
+        if (!currentRating || currentRating < 1 || currentRating > 5) {
             notify("Escolha uma quantidade de estrelas.");
             return;
         }
-
-        const description = valueOf("#reviewDescription");
 
         reviews = read(CONFIG.keys.reviews, []);
 
@@ -1119,31 +1245,48 @@ function setupReviews() {
 
         if (reviews.some(review => review.orderId === order.id)) {
             notify("Este pedido já foi avaliado.");
+            closeReview();
             return;
         }
 
-        reviews.unshift({
+        const description = valueOf("#reviewDescription");
+
+        const review = {
             id: Date.now(),
             orderId: order.id,
             rating: currentRating,
             description,
             createdAt: new Date().toISOString()
+        };
+
+        reviews.unshift(review);
+
+        if (!save(CONFIG.keys.reviews, reviews)) {
+            reviews.shift();
+            return;
+        }
+
+        // Marca apenas que foi avaliado.
+        // O status continua exatamente como estava: entregue.
+        const updated = updateOrder(order.id, {
+            reviewed: true,
+            reviewedAt: review.createdAt
         });
 
-        save(CONFIG.keys.reviews, reviews);
+        if (updated) {
+            activeOrder = updated;
+            save(CONFIG.keys.active, activeOrder);
+        }
 
-        $("#reviewForm").reset();
+        $("#reviewForm")?.reset();
 
-        currentRating = 0;
-
-        $$("[data-stars]").forEach(star => {
-            star.classList.remove("active");
-            star.setAttribute("aria-pressed", "false");
-        });
-
-        $("#reviewModalOverlay")?.classList.remove("active");
+        closeReview();
 
         notify("Obrigado pela sua avaliação!");
+
+        if ($("#orderTrackingOverlay")?.classList.contains("active")) {
+            openTracking(updated || order);
+        }
     });
 }
 
@@ -1226,7 +1369,6 @@ function setupMobileMenu() {
 
 /* =====================================================
    HAMBÚRGUER VISUAL
-   Não altera transforms nem posicionamento das camadas.
 ===================================================== */
 
 function setupBurgerExperience() {
@@ -1433,7 +1575,11 @@ function setupModals() {
 
         overlay.addEventListener("click", event => {
             if (event.target === overlay) {
-                overlay.classList.remove("active");
+                if (selector === "#reviewModalOverlay") {
+                    closeReview();
+                } else {
+                    overlay.classList.remove("active");
+                }
             }
         });
     });
@@ -1443,9 +1589,9 @@ function setupModals() {
 
         closeCart();
 
-        selectors.forEach(selector => {
-            $(selector)?.classList.remove("active");
-        });
+        $("#paymentModalOverlay")?.classList.remove("active");
+        $("#orderTrackingOverlay")?.classList.remove("active");
+        closeReview();
 
         $(".nav")?.classList.remove("open");
         $("#menuToggle")?.classList.remove("active");
@@ -1463,6 +1609,12 @@ function init() {
 
     // Salva o carrinho normalizado.
     save(CONFIG.keys.cart, cart);
+
+    // Recupera os dados atuais.
+    loadOrders();
+
+    reviews = read(CONFIG.keys.reviews, []);
+    if (!Array.isArray(reviews)) reviews = [];
 
     // Cardápio e carrinho.
     renderProducts();
@@ -1504,3 +1656,4 @@ if (document.readyState === "loading") {
 } else {
     init();
 }
+

@@ -5,9 +5,6 @@
    CONFIGURAÇÃO
 ========================================= */
 
-// Crie um projeto em https://supabase.com
-// Depois substitua os dois valores abaixo.
-
 const SUPABASE_URL = "COLOQUE_A_URL_DO_SEU_PROJETO";
 const SUPABASE_ANON_KEY = "COLOQUE_SUA_CHAVE_ANON";
 
@@ -92,6 +89,11 @@ let supabase = null;
 let orderSubscription = null;
 let selectedRating = 0;
 let supabaseReady = false;
+let revealObserver = null;
+
+const reduceMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)"
+).matches;
 
 const money = value =>
     Number(value || 0).toLocaleString("pt-BR", {
@@ -110,10 +112,12 @@ const escapeHTML = value =>
 
 function show(element) {
     if (element) element.classList.add("active");
+    lockBody();
 }
 
 function hide(element) {
     if (element) element.classList.remove("active");
+    lockBody();
 }
 
 function lockBody() {
@@ -124,6 +128,52 @@ function lockBody() {
         $("#reviewModalOverlay")?.classList.contains("active");
 
     document.body.classList.toggle("no-scroll", !!opened);
+}
+
+/* =========================================
+   ANIMAÇÃO DE PROGRESSO DA PÁGINA
+========================================= */
+
+function initializeProgressBar() {
+    if (document.querySelector(".page-progress")) return;
+
+    const bar = document.createElement("div");
+    bar.className = "page-progress";
+
+    bar.style.cssText = `
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 0%;
+        height: 3px;
+        background: linear-gradient(90deg, #b98b43, #f3d69b);
+        z-index: 99999;
+        pointer-events: none;
+        transition: width .12s ease;
+    `;
+
+    document.body.appendChild(bar);
+
+    let ticking = false;
+
+    window.addEventListener("scroll", () => {
+        if (ticking) return;
+
+        ticking = true;
+
+        requestAnimationFrame(() => {
+            const scrollable =
+                document.documentElement.scrollHeight -
+                window.innerHeight;
+
+            const progress = scrollable > 0
+                ? (window.scrollY / scrollable) * 100
+                : 0;
+
+            bar.style.width = `${Math.min(100, progress)}%`;
+            ticking = false;
+        });
+    }, { passive: true });
 }
 
 /* =========================================
@@ -139,6 +189,7 @@ function loadSupabase() {
 
         const script = document.createElement("script");
         script.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+
         script.onload = () => {
             if (window.supabase?.createClient) {
                 resolve(window.supabase);
@@ -174,9 +225,51 @@ async function initializeSupabase() {
         supabaseReady = true;
         return true;
     } catch (error) {
-        console.error(error);
+        console.error("Supabase:", error);
         return false;
     }
+}
+
+/* =========================================
+   ANIMAÇÃO DE BOTÕES
+========================================= */
+
+function buttonFeedback(button, successText = "Adicionado ✓") {
+    if (!button) return;
+
+    const originalText = button.textContent;
+
+    button.classList.add("button-pressed");
+    button.setAttribute("aria-live", "polite");
+
+    if (reduceMotion) {
+        button.textContent = successText;
+    } else {
+        button.textContent = successText;
+    }
+
+    button.classList.add("button-success");
+
+    setTimeout(() => {
+        button.classList.remove("button-pressed", "button-success");
+        button.textContent = originalText;
+    }, 1000);
+}
+
+function animateBadge() {
+    const badge = $("#cartBadge");
+
+    if (!badge || reduceMotion) return;
+
+    badge.classList.remove("badge-bounce");
+
+    void badge.offsetWidth;
+
+    badge.classList.add("badge-bounce");
+
+    setTimeout(() => {
+        badge.classList.remove("badge-bounce");
+    }, 500);
 }
 
 /* =========================================
@@ -185,7 +278,16 @@ async function initializeSupabase() {
 
 function loadCart() {
     try {
-        cart = JSON.parse(localStorage.getItem(CART_KEY)) || [];
+        const saved = JSON.parse(localStorage.getItem(CART_KEY));
+
+        cart = Array.isArray(saved)
+            ? saved.filter(item =>
+                item &&
+                Number.isFinite(Number(item.id)) &&
+                Number.isFinite(Number(item.price)) &&
+                Number(item.quantity) > 0
+            )
+            : [];
     } catch {
         cart = [];
     }
@@ -198,7 +300,7 @@ function saveCart() {
     renderCart();
 }
 
-function addToCart(id) {
+function addToCart(id, button = null) {
     const product = products.find(item => item.id === id);
     if (!product) return;
 
@@ -214,6 +316,12 @@ function addToCart(id) {
     }
 
     saveCart();
+    animateBadge();
+
+    if (button) {
+        buttonFeedback(button);
+    }
+
     openCart();
 }
 
@@ -261,16 +369,25 @@ function renderCart() {
             <div>
                 <h4>${escapeHTML(item.name)}</h4>
                 <p>${money(item.price)} cada</p>
+
                 <div class="quantity-controls">
-                    <button type="button" data-minus="${item.id}">−</button>
+                    <button type="button"
+                        data-minus="${item.id}"
+                        aria-label="Diminuir quantidade">−</button>
+
                     <span>${item.quantity}</span>
-                    <button type="button" data-plus="${item.id}">+</button>
+
+                    <button type="button"
+                        data-plus="${item.id}"
+                        aria-label="Aumentar quantidade">+</button>
                 </div>
             </div>
 
             <div>
                 <strong>${money(item.price * item.quantity)}</strong>
-                <button type="button" data-remove="${item.id}">
+
+                <button type="button"
+                    data-remove="${item.id}">
                     Remover
                 </button>
             </div>
@@ -280,14 +397,29 @@ function renderCart() {
     if (empty) empty.style.display = count ? "none" : "block";
     if (summary) summary.style.display = count ? "block" : "none";
 
-    $("#cartSubtotal").textContent = money(subtotal);
-    $("#cartBadge").textContent = count;
-    $("#mobileCartCount").textContent =
-        `${count} ${count === 1 ? "item" : "itens"}`;
-    $("#mobileCartTotal").textContent = money(subtotal);
+    const subtotalElement = $("#cartSubtotal");
+    const badge = $("#cartBadge");
+    const mobileCount = $("#mobileCartCount");
+    const mobileTotal = $("#mobileCartTotal");
+
+    if (subtotalElement) subtotalElement.textContent = money(subtotal);
+    if (badge) badge.textContent = count;
+
+    if (mobileCount) {
+        mobileCount.textContent =
+            `${count} ${count === 1 ? "item" : "itens"}`;
+    }
+
+    if (mobileTotal) {
+        mobileTotal.textContent = money(subtotal);
+    }
 
     $("#mobileCartBar")?.classList.toggle("active", count > 0);
 }
+
+/* =========================================
+   CARDÁPIO
+========================================= */
 
 function renderMenu() {
     const grid = $("#menuGrid");
@@ -298,36 +430,47 @@ function renderMenu() {
         product.category === selectedCategory
     );
 
-    grid.innerHTML = filtered.map(product => `
-        <article class="menu-card" data-reveal>
-            <img
-                src="${escapeHTML(product.image)}"
-                alt="${escapeHTML(product.name)}"
-                loading="lazy"
-            >
-
-            <div class="menu-card-content">
-                <h3>${escapeHTML(product.name)}</h3>
-                <p>${escapeHTML(product.description)}</p>
-
-                <div class="menu-card-footer">
-                    <strong class="menu-card-price">
-                        ${money(product.price)}
-                    </strong>
-
-                    <button
-                        class="btn btn-primary btn-sm"
-                        type="button"
-                        data-add="${product.id}"
+    const renderCards = () => {
+        grid.innerHTML = filtered.map(product => `
+            <article class="menu-card" data-reveal>
+                <div class="menu-card-image">
+                    <img
+                        src="${escapeHTML(product.image)}"
+                        alt="${escapeHTML(product.name)}"
+                        loading="lazy"
                     >
-                        Adicionar
-                    </button>
                 </div>
-            </div>
-        </article>
-    `).join("");
 
-    observeReveals();
+                <div class="menu-card-content">
+                    <h3>${escapeHTML(product.name)}</h3>
+
+                    <p>${escapeHTML(product.description)}</p>
+
+                    <div class="menu-card-footer">
+                        <strong class="menu-card-price">
+                            ${money(product.price)}
+                        </strong>
+
+                        <button
+                            class="btn btn-primary btn-sm"
+                            type="button"
+                            data-add="${product.id}"
+                        >
+                            Adicionar
+                        </button>
+                    </div>
+                </div>
+            </article>
+        `).join("");
+
+        observeReveals();
+    };
+
+    if (document.startViewTransition && !reduceMotion) {
+        document.startViewTransition(renderCards);
+    } else {
+        renderCards();
+    }
 }
 
 /* =========================================
@@ -337,13 +480,12 @@ function renderMenu() {
 function openCart() {
     show($("#cartOverlay"));
     show($("#cartDrawer"));
-    lockBody();
+    setStep("stepCart");
 }
 
 function closeCart() {
     hide($("#cartOverlay"));
     hide($("#cartDrawer"));
-    lockBody();
 }
 
 function setStep(stepId) {
@@ -357,31 +499,31 @@ function setStep(stepId) {
 ========================================= */
 
 function getOrderData() {
-    const type = $("#orderType").value;
+    const type = $("#orderType")?.value || "Retirada";
     const subtotal = cartSubtotal();
     const fee = type === "Entrega" ? DELIVERY_FEE : 0;
 
     return {
         customer: {
-            name: $("#customerName").value.trim(),
-            phone: $("#customerPhone").value.trim()
+            name: $("#customerName")?.value.trim() || "",
+            phone: $("#customerPhone")?.value.trim() || ""
         },
 
         delivery: {
             type,
-            cep: $("#cep").value.trim(),
-            street: $("#addressStreet").value.trim(),
-            number: $("#addressNumber").value.trim(),
-            complement: $("#addressComplement").value.trim(),
-            neighborhood: $("#addressNeighborhood").value.trim()
+            cep: $("#cep")?.value.trim() || "",
+            street: $("#addressStreet")?.value.trim() || "",
+            number: $("#addressNumber")?.value.trim() || "",
+            complement: $("#addressComplement")?.value.trim() || "",
+            neighborhood: $("#addressNeighborhood")?.value.trim() || ""
         },
 
         payment: {
-            method: $("#paymentMethod").value,
-            change: $("#changeFor").value.trim()
+            method: $("#paymentMethod")?.value || "",
+            change: $("#changeFor")?.value.trim() || ""
         },
 
-        notes: $("#orderNotes").value.trim(),
+        notes: $("#orderNotes")?.value.trim() || "",
 
         items: cart.map(item => ({
             product_id: item.id,
@@ -399,14 +541,14 @@ function getOrderData() {
 function validateCheckout() {
     let valid = true;
 
-    const name = $("#customerName").value.trim();
-    const phone = $("#customerPhone").value.replace(/\D/g, "");
-    const type = $("#orderType").value;
+    const name = $("#customerName")?.value.trim() || "";
+    const phone = ($("#customerPhone")?.value || "").replace(/\D/g, "");
+    const type = $("#orderType")?.value;
 
-    $("#errName").textContent = "";
-    $("#errPhone").textContent = "";
-    $("#errCep").textContent = "";
-    $("#errNumber").textContent = "";
+    ["errName", "errPhone", "errCep", "errNumber"].forEach(id => {
+        const element = $("#" + id);
+        if (element) element.textContent = "";
+    });
 
     if (name.length < 3) {
         $("#errName").textContent = "Informe seu nome completo.";
@@ -419,19 +561,18 @@ function validateCheckout() {
     }
 
     if (type === "Entrega") {
-        const cep = $("#cep").value.replace(/\D/g, "");
+        const cep = ($("#cep")?.value || "").replace(/\D/g, "");
 
         if (cep.length !== 8) {
             $("#errCep").textContent = "Informe um CEP válido.";
             valid = false;
         }
 
-        if (!$("#addressStreet").value.trim()) {
-            $("#addressStreet").focus();
+        if (!$("#addressStreet")?.value.trim()) {
             valid = false;
         }
 
-        if (!$("#addressNumber").value.trim()) {
+        if (!$("#addressNumber")?.value.trim()) {
             $("#errNumber").textContent = "Informe o número.";
             valid = false;
         }
@@ -445,44 +586,56 @@ function validateCheckout() {
     return valid;
 }
 
+/* =========================================
+   RESUMO DO PEDIDO
+========================================= */
+
 function renderSummary() {
     const data = getOrderData();
     const box = $("#summaryReviewBox");
 
+    if (!box) return;
+
     box.innerHTML = `
-        <strong>Cliente:</strong> ${escapeHTML(data.customer.name)}<br>
-        <strong>Telefone:</strong> ${escapeHTML(data.customer.phone)}<br>
-        <strong>Entrega:</strong> ${escapeHTML(data.delivery.type)}<br>
+        <div class="summary-section">
+            <h3>Seus dados</h3>
+            <p><strong>Cliente</strong><span>${escapeHTML(data.customer.name)}</span></p>
+            <p><strong>WhatsApp</strong><span>${escapeHTML(data.customer.phone)}</span></p>
+            <p><strong>Modalidade</strong><span>${escapeHTML(data.delivery.type)}</span></p>
 
-        ${data.delivery.type === "Entrega" ? `
-            <strong>Endereço:</strong>
-            ${escapeHTML(data.delivery.street)},
-            ${escapeHTML(data.delivery.number)}<br>
-            <strong>Bairro:</strong>
-            ${escapeHTML(data.delivery.neighborhood)}<br>
-            <strong>CEP:</strong> ${escapeHTML(data.delivery.cep)}<br>
-        ` : ""}
+            ${data.delivery.type === "Entrega" ? `
+                <p><strong>Endereço</strong><span>${escapeHTML(data.delivery.street)}, ${escapeHTML(data.delivery.number)}</span></p>
+                <p><strong>Bairro</strong><span>${escapeHTML(data.delivery.neighborhood)}</span></p>
+                <p><strong>CEP</strong><span>${escapeHTML(data.delivery.cep)}</span></p>
+            ` : ""}
+        </div>
 
-        <hr>
+        <div class="summary-section">
+            <h3>Seu pedido</h3>
 
-        ${data.items.map(item => `
-            ${item.quantity}x ${escapeHTML(item.name)}
-            — ${money(item.price * item.quantity)}<br>
-        `).join("")}
+            ${data.items.map(item => `
+                <p>
+                    <span>${item.quantity}x ${escapeHTML(item.name)}</span>
+                    <strong>${money(item.price * item.quantity)}</strong>
+                </p>
+            `).join("")}
+        </div>
 
-        <hr>
+        <div class="summary-section summary-total">
+            <p><span>Subtotal</span><strong>${money(data.subtotal)}</strong></p>
+            <p><span>Taxa de entrega</span><strong>${money(data.delivery_fee)}</strong></p>
+            <p class="summary-grand-total"><span>Total</span><strong>${money(data.total)}</strong></p>
+        </div>
 
-        <strong>Subtotal:</strong> ${money(data.subtotal)}<br>
-        <strong>Entrega:</strong> ${money(data.delivery_fee)}<br>
-        <strong>Total:</strong> ${money(data.total)}<br>
-
-        <strong>Pagamento:</strong> ${escapeHTML(data.payment.method)}<br>
-        <strong>Observações:</strong> ${escapeHTML(data.notes || "Nenhuma")}
+        <div class="summary-section">
+            <p><strong>Pagamento</strong><span>${escapeHTML(data.payment.method)}</span></p>
+            <p><strong>Observações</strong><span>${escapeHTML(data.notes || "Nenhuma")}</span></p>
+        </div>
     `;
 }
 
 /* =========================================
-   PAGAMENTO DE TESTE E CRIAÇÃO DO PEDIDO
+   PAGAMENTO DE TESTE
 ========================================= */
 
 async function fakePayment() {
@@ -494,6 +647,8 @@ async function fakePayment() {
     }
 
     const button = $("#btnFakePayment");
+    if (!button) return;
+
     button.disabled = true;
     button.textContent = "Registrando pedido...";
 
@@ -530,22 +685,20 @@ async function fakePayment() {
         if (error) throw error;
 
         currentOrder = created;
-
         localStorage.setItem(ORDER_KEY, created.id);
 
         cart = [];
         saveCart();
 
-        $("#checkoutForm").reset();
+        $("#checkoutForm")?.reset();
+
         closeCart();
         hide($("#paymentModalOverlay"));
-        lockBody();
 
         alert("Pedido registrado! O pagamento foi simulado com sucesso.");
 
         openTracking();
         subscribeToOrder(created.id);
-
         sendOrderToWhatsapp(data, created.id);
 
     } catch (error) {
@@ -607,7 +760,6 @@ function sendOrderToWhatsapp(data, orderId) {
 
 function openTracking() {
     show($("#orderTrackingOverlay"));
-    lockBody();
 
     if (currentOrder) {
         renderTracking(currentOrder);
@@ -628,8 +780,8 @@ function renderTracking(order) {
 
     const statusLabels = {
         recebido: "Pedido recebido",
-        preparando: "Fazendo pedido",
-        enviado: "Enviando pedido",
+        preparando: "Preparando seu pedido",
+        enviado: "Pedido saiu para entrega",
         entregue: "Pedido entregue",
         cancelado: "Pedido cancelado"
     };
@@ -641,20 +793,31 @@ function renderTracking(order) {
     const currentIndex = stages.indexOf(order.status);
 
     document.querySelectorAll(".tracking-step").forEach(step => {
-        const status = step.dataset.status;
-        const index = stages.indexOf(status);
+        const index = stages.indexOf(step.dataset.status);
 
         step.classList.toggle(
             "completed",
-            index >= 0 && currentIndex >= index
+            index >= 0 && currentIndex >= 0 && index <= currentIndex
         );
     });
 
     const receivedButton = $("#btnReceivedOrder");
     const reviewButton = $("#btnReviewOrderOpen");
 
-    receivedButton.hidden = order.status !== "enviado";
-    reviewButton.hidden = order.status !== "entregue";
+    if (receivedButton) {
+        receivedButton.hidden = order.status !== "enviado";
+    }
+
+    if (reviewButton) {
+        reviewButton.hidden = order.status !== "entregue";
+    }
+
+    $("#trackingContent")?.classList.remove("tracking-updated");
+
+    if (!reduceMotion) {
+        void $("#trackingContent")?.offsetWidth;
+        $("#trackingContent")?.classList.add("tracking-updated");
+    }
 }
 
 async function loadSavedOrder() {
@@ -698,7 +861,10 @@ function subscribeToOrder(id) {
             },
             payload => {
                 currentOrder = payload.new;
-                renderTracking(currentOrder);
+
+                if ($("#orderTrackingOverlay")?.classList.contains("active")) {
+                    renderTracking(currentOrder);
+                }
             }
         )
         .subscribe();
@@ -726,7 +892,6 @@ async function confirmReceivedOrder() {
 
     currentOrder = data;
     renderTracking(data);
-
     openReview();
 }
 
@@ -741,23 +906,30 @@ function openReview() {
     }
 
     show($("#reviewModalOverlay"));
-    lockBody();
 }
 
 function closeReview() {
     hide($("#reviewModalOverlay"));
-    lockBody();
 }
 
 function setRating(value) {
     selectedRating = Number(value);
-    $("#reviewRating").value = selectedRating;
+
+    if ($("#reviewRating")) {
+        $("#reviewRating").value = selectedRating;
+    }
 
     document.querySelectorAll("#reviewStars button").forEach(button => {
-        button.classList.toggle(
-            "active",
-            Number(button.dataset.stars) <= selectedRating
-        );
+        const active = Number(button.dataset.stars) <= selectedRating;
+
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-pressed", String(active));
+
+        if (active && !reduceMotion) {
+            button.classList.remove("star-pop");
+            void button.offsetWidth;
+            button.classList.add("star-pop");
+        }
     });
 }
 
@@ -782,8 +954,14 @@ async function submitReview(event) {
     const description = $("#reviewDescription").value.trim();
     const files = Array.from($("#reviewPhotos").files || []);
 
+    if (files.length > 5) {
+        alert("Você pode enviar no máximo 5 fotos.");
+        return;
+    }
+
     const submitButton = $("#reviewForm button[type='submit']");
     submitButton.disabled = true;
+    submitButton.textContent = "Enviando avaliação...";
 
     try {
         const photoUrls = [];
@@ -796,6 +974,7 @@ async function submitReview(event) {
             }
 
             const extension = file.name.split(".").pop();
+
             const path =
                 `${currentOrder.id}/${crypto.randomUUID()}.${extension}`;
 
@@ -838,13 +1017,13 @@ async function submitReview(event) {
         currentOrder = null;
 
         hide($("#orderTrackingOverlay"));
-        lockBody();
 
     } catch (error) {
         console.error(error);
         alert("Erro ao enviar avaliação: " + error.message);
     } finally {
         submitButton.disabled = false;
+        submitButton.textContent = "Enviar avaliação";
     }
 }
 
@@ -854,6 +1033,8 @@ async function submitReview(event) {
 
 async function searchCEP() {
     const input = $("#cep");
+    if (!input) return;
+
     const cep = input.value.replace(/\D/g, "");
 
     if (cep.length !== 8) return;
@@ -862,6 +1043,10 @@ async function searchCEP() {
         const response = await fetch(
             `https://viacep.com.br/ws/${cep}/json/`
         );
+
+        if (!response.ok) {
+            throw new Error("Falha na consulta.");
+        }
 
         const data = await response.json();
 
@@ -920,10 +1105,14 @@ function maskCEP(value) {
 ========================================= */
 
 function updateDeliveryFields() {
-    const isDelivery = $("#orderType").value === "Entrega";
+    const select = $("#orderType");
+    const fields = $("#deliveryFields");
 
-    $("#deliveryFields").style.display =
-        isDelivery ? "block" : "none";
+    if (!select || !fields) return;
+
+    const isDelivery = select.value === "Entrega";
+
+    fields.style.display = isDelivery ? "block" : "none";
 }
 
 /* =========================================
@@ -931,17 +1120,18 @@ function updateDeliveryFields() {
 ========================================= */
 
 function updatePaymentFields() {
-    $("#changeDiv").style.display =
-        $("#paymentMethod").value === "Dinheiro"
-            ? "block"
-            : "none";
+    const select = $("#paymentMethod");
+    const change = $("#changeDiv");
+
+    if (!select || !change) return;
+
+    change.style.display =
+        select.value === "Dinheiro" ? "block" : "none";
 }
 
 /* =========================================
    ANIMAÇÕES DE REVELAÇÃO
 ========================================= */
-
-let revealObserver;
 
 function observeReveals() {
     if (!("IntersectionObserver" in window)) {
@@ -974,14 +1164,22 @@ function observeReveals() {
 ========================================= */
 
 function toggleMobileMenu() {
-    $(".nav")?.classList.toggle("active");
+    const nav = $(".nav");
+    const toggle = $("#menuToggle");
+
+    if (!nav) return;
+
+    const opened = nav.classList.toggle("active");
+
+    if (toggle) {
+        toggle.setAttribute("aria-expanded", String(opened));
+    }
 }
 
-document.querySelectorAll(".nav-list a").forEach(link => {
-    link.addEventListener("click", () => {
-        $(".nav")?.classList.remove("active");
-    });
-});
+function closeMobileMenu() {
+    $(".nav")?.classList.remove("active");
+    $("#menuToggle")?.setAttribute("aria-expanded", "false");
+}
 
 /* =========================================
    FAQ
@@ -989,18 +1187,68 @@ document.querySelectorAll(".nav-list a").forEach(link => {
 
 function initializeFAQ() {
     document.querySelectorAll(".faq-question").forEach(button => {
+        button.setAttribute("aria-expanded", "false");
+
         button.addEventListener("click", () => {
             const item = button.closest(".faq-item");
+            if (!item) return;
+
             const wasActive = item.classList.contains("active");
 
             document.querySelectorAll(".faq-item").forEach(other => {
                 other.classList.remove("active");
+
+                const question = other.querySelector(".faq-question");
+                question?.setAttribute("aria-expanded", "false");
             });
 
             if (!wasActive) {
                 item.classList.add("active");
+                button.setAttribute("aria-expanded", "true");
             }
         });
+    });
+}
+
+/* =========================================
+   ROLAGEM SUAVE
+========================================= */
+
+function initializeSmoothScroll() {
+    document.querySelectorAll('a[href^="#"]').forEach(link => {
+        link.addEventListener("click", event => {
+            const targetId = link.getAttribute("href");
+
+            if (!targetId || targetId === "#") return;
+
+            const target = document.querySelector(targetId);
+            if (!target) return;
+
+            event.preventDefault();
+
+            target.scrollIntoView({
+                behavior: reduceMotion ? "auto" : "smooth",
+                block: "start"
+            });
+
+            closeMobileMenu();
+        });
+    });
+}
+
+/* =========================================
+   ANIMAÇÃO DE IMAGENS
+========================================= */
+
+function initializeImageEffects() {
+    document.querySelectorAll(".menu-card img").forEach(img => {
+        img.addEventListener("load", () => {
+            img.classList.add("image-loaded");
+        }, { once: true });
+
+        if (img.complete && img.naturalWidth > 0) {
+            img.classList.add("image-loaded");
+        }
     });
 }
 
@@ -1014,7 +1262,7 @@ function initializeEvents() {
         const button = event.target.closest("[data-add]");
         if (!button) return;
 
-        addToCart(Number(button.dataset.add));
+        addToCart(Number(button.dataset.add), button);
     });
 
     $("#categoryFilters")?.addEventListener("click", event => {
@@ -1069,7 +1317,6 @@ function initializeEvents() {
 
     $("#btnFinalPay")?.addEventListener("click", () => {
         show($("#paymentModalOverlay"));
-        lockBody();
     });
 
     $("#btnFakePayment")?.addEventListener("click", fakePayment);
@@ -1081,6 +1328,7 @@ function initializeEvents() {
             "*PEDIDO - OSASCO CHIC*",
             `Cliente: ${data.customer.name}`,
             `WhatsApp: ${data.customer.phone}`,
+            `Tipo: ${data.delivery.type}`,
             ...data.items.map(item =>
                 `${item.quantity}x ${item.name} - ${money(item.price * item.quantity)}`
             ),
@@ -1110,10 +1358,14 @@ function initializeEvents() {
 
     $("#menuToggle")?.addEventListener("click", toggleMobileMenu);
 
+    document.querySelectorAll(".nav-list a").forEach(link => {
+        link.addEventListener("click", closeMobileMenu);
+    });
+
     $("#btnMyOrder")?.addEventListener("click", openTracking);
+
     $("#btnCloseTracking")?.addEventListener("click", () => {
         hide($("#orderTrackingOverlay"));
-        lockBody();
     });
 
     $("#btnReceivedOrder")?.addEventListener(
@@ -1122,7 +1374,6 @@ function initializeEvents() {
     );
 
     $("#btnReviewOrderOpen")?.addEventListener("click", openReview);
-
     $("#btnCloseReview")?.addEventListener("click", closeReview);
 
     $("#reviewStars")?.addEventListener("click", event => {
@@ -1146,7 +1397,6 @@ function initializeEvents() {
     $("#orderTrackingOverlay")?.addEventListener("click", event => {
         if (event.target === $("#orderTrackingOverlay")) {
             hide($("#orderTrackingOverlay"));
-            lockBody();
         }
     });
 
@@ -1159,7 +1409,6 @@ function initializeEvents() {
     $("#paymentModalOverlay")?.addEventListener("click", event => {
         if (event.target === $("#paymentModalOverlay")) {
             hide($("#paymentModalOverlay"));
-            lockBody();
         }
     });
 
@@ -1169,7 +1418,7 @@ function initializeEvents() {
             hide($("#paymentModalOverlay"));
             hide($("#orderTrackingOverlay"));
             closeReview();
-            lockBody();
+            closeMobileMenu();
         }
     });
 }
@@ -1180,11 +1429,18 @@ function initializeEvents() {
 
 async function initialize() {
     loadCart();
+
     renderMenu();
+
     initializeEvents();
     initializeFAQ();
+    initializeSmoothScroll();
+    initializeProgressBar();
+    initializeImageEffects();
+
     updateDeliveryFields();
     updatePaymentFields();
+
     observeReveals();
 
     await initializeSupabase();
@@ -1193,9 +1449,14 @@ async function initialize() {
         await loadSavedOrder();
     }
 
-    console.log("Osasco Chic iniciado.");
+    console.log("Osasco Chic iniciado com sucesso.");
 }
 
-document.addEventListener("DOMContentLoaded", initialize);
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initialize);
+} else {
+    initialize();
+}
 
 })();
+

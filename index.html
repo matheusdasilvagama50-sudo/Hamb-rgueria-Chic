@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0b0b0b">
+
+    <title>Osasco Chic | Hambúrgueria Artesanal em Osasco SP</title>
+    <meta name="description" content="Hambúrgueria artesanal sofisticada em Osasco SP. Ingredientes selecionados, sabor incomparável e atendimento exclusivo.">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="style.css">
+
+    <meta property="og:title" content="Osasco Chic | Hambúrgueria Artesanal">
+    <meta property="og:description" content="Hambúrgueria artesanal sofisticada em Osasco SP.">
+    <meta property="og:type" content="restaurant">
+    <meta property="og:locale" content="pt_BR">
+
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Restaurant",
+      "name": "Osasco Chic",
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "Rua Dona Primitiva Vianco, 263",
+        "addressLocality": "Osasco",
+        "addressRegion": "SP",
+        "postalCode": "06016-005",
+        "addressCountry": "BR"
+      },
+      "geo": {
+        "@type": "GeoCoordinates",
+        "latitude": -23.5304655,
+        "longitude": -46.7754562
+      },
+      "telephone": "+551145650990",
+      "servesCuisine": "Hamburgueria",
+      "priceRange": "$$"
+    }
+    </script>
+</head>
+
+<body>
+
+<header class="header" id="header">
+    <div class="container header-container">
+
+        <a href="#" class="logo">Osasco <span>Chic</span></a>
+
+        <nav class="nav">
+            <ul class="nav-list">
+                <li><a href="#sobre">A Experiência</a></li>
+                <li><a href="#cardapio">Cardápio</a></li>
+                <li><a href="#localizacao">Localização</a></li>
+                <li><a href="#faq">Dúvidas</a></li>
+            </ul>
+        </nav>
+
+        <div class="header-actions">
+
+            <button class="btn-cart" id="btnCartOpen" aria-label="Abrir carrinho">
+                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"></path>
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <path d="M16 10a4 4 0 01-8 0"></path>
+                </svg>
+                <span class="cart-badge" id="cartBadge">0</span>
+            </button>
+
+            <button class="btn btn-outline" id="btnMyOrder" type="button">
+                Meu Pedido
+            </button>
+
+            <a href="https://wa.me/551145650990"
+               class="btn btn-primary hide-mobile"
+               target="_blank"
+               rel="noopener">
+                Pedir no WhatsApp
+            </a>
+
+            <button class="menu-toggle" id="menuToggle" aria-label="Menu">
+                <span></span><span></span><span></span>
+            </button>
+
+        </div>
+    </div>
+</header>
+
+<main>
+
+    <section class="hero" data-reveal>
+        <div class="hero-overlay"></div>
+
+        <div class="container hero-content">
+            <span class="badge-gold">Alta Gastronomia Urbana</span>
+
+            <h1 data-reveal-text>
+                O Verdadeiro Sabor do Hambúrguer Artesanal em Osasco
+            </h1>
+
+            <p>
+                Ingredientes nobres, blends exclusivos preparados diariamente
+                e um conceito sofisticado para redefinir seu paladar.
+            </p>
+
+            <div class="hero-buttons">
+                <a href="#cardapio" class="btn btn-primary">
+                    Ver Cardápio & Fazer Pedido
+                </a>
+
+                <a href="https://wa.me/551145650990"
+                   class="btn btn-outline"
+                   target="_blank"
+                   rel="noopener">
+                    Fale Conosco
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <section class="features-bar">
+        <div class="container features-grid">
+
+            <div class="feature-item" data-reveal>
+                <div>
+                    <h3>Localização Privilegiada</h3>
+                    <p>Rua Dona Primitiva Vianco, 263</p>
+                </div>
+            </div>
+
+            <div class="feature-item" data-reveal>
+                <div>
+                    <h3>Atendimento Dedicado</h3>
+                    <p>Consulte horários via WhatsApp</p>
+                </div>
+            </div>
+
+            <div class="feature-item" data-reveal>
+                <div>
+                    <h3>Qualidade Premium</h3>
+                    <p>Blend artesanal exclusivo</p>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <section class="about section" id="sobre">
+        <div class="container about-grid">
+
+            <div class="about-text" data-reveal>
+                <span class="subtitle">Nossa Essência</span>
+
+                <h2 data-reveal-text>
+                    A Arte de Fazer Hambúrguer em Osasco
+                </h2>
+
+                <p>
+                    No <strong>Osasco Chic</strong>, acreditamos que um
+                    hambúrguer vai muito além do fast food: é uma experiência
+                    gastronômica completa.
+                </p>
+
+                <p>
+                    Nossos cortes de carne são selecionados criteriosamente,
+                    garantindo suculência e sabor marcante em cada mordida.
+                </p>
+
+                <div class="about-highlights">
+                    <div class="highlight-box">
+                        <strong>100%</strong>
+                        <span>Carne Fresca</span>
+                    </div>
+
+                    <div class="highlight-box">
+                        <strong>Artesanal</strong>
+                        <span>Pães e Molhos Diários</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="about-image-wrapper" data-reveal>
+                <div class="fallback-img-box">
+                    <span>Osasco Chic Burger</span>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <section class="menu-section section" id="cardapio">
+        <div class="container">
+
+            <div class="section-header text-center" data-reveal>
+                <span class="subtitle">Nosso Catálogo</span>
+                <h2 data-reveal-text>Escolha e Monte Seu Pedido</h2>
+                <p>
+                    Explore nossas opções e selecione seus favoritos.
+                </p>
+            </div>
+
+            <div class="category-filters" id="categoryFilters">
+                <button class="filter-btn active" data-category="all">Todos</button>
+                <button class="filter-btn" data-category="Hambúrgueres">Hambúrgueres</button>
+                <button class="filter-btn" data-category="Acompanhamentos">Acompanhamentos</button>
+                <button class="filter-btn" data-category="Bebidas">Bebidas</button>
+            </div>
+
+            <div class="menu-grid" id="menuGrid"></div>
+
+        </div>
+    </section>
+
+    <section class="gallery section">
+        <div class="container">
+
+            <div class="section-header text-center" data-reveal>
+                <span class="subtitle">Galeria Visual</span>
+                <h2>Momentos Osasco Chic</h2>
+                <p>Um ambiente pensado para proporcionar conforto e sofisticação.</p>
+            </div>
+
+            <div class="gallery-grid">
+                <div class="gallery-item"><div class="gallery-fallback">Osasco Chic Ambience 1</div></div>
+                <div class="gallery-item"><div class="gallery-fallback">Osasco Chic Burger Details</div></div>
+                <div class="gallery-item"><div class="gallery-fallback">Osasco Chic Bar</div></div>
+            </div>
+
+        </div>
+    </section>
+
+    <section class="faq section" id="faq">
+        <div class="container">
+
+            <div class="section-header text-center">
+                <span class="subtitle">Tire suas dúvidas</span>
+                <h2>Perguntas Frequentes</h2>
+            </div>
+
+            <div class="faq-accordion">
+
+                <div class="faq-item">
+                    <button class="faq-question">
+                        Como faço para realizar um pedido?
+                        <span class="icon">+</span>
+                    </button>
+                    <div class="faq-answer">
+                        <p>
+                            Escolha seus produtos no cardápio, adicione ao
+                            carrinho e finalize preenchendo seus dados.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="faq-item">
+                    <button class="faq-question">
+                        Qual o endereço da hamburgueria?
+                        <span class="icon">+</span>
+                    </button>
+                    <div class="faq-answer">
+                        <p>
+                            Rua Dona Primitiva Vianco, 263 - Centro,
+                            Osasco - SP.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="faq-item">
+                    <button class="faq-question">
+                        Quais são as formas de pagamento?
+                        <span class="icon">+</span>
+                    </button>
+                    <div class="faq-answer">
+                        <p>Aceitamos Pix, cartão e dinheiro na entrega.</p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <section class="location section" id="localizacao">
+        <div class="container">
+
+            <div class="section-header text-center">
+                <span class="subtitle">Onde Estamos</span>
+                <h2>Visite Nosso Espaço</h2>
+                <p>Rua Dona Primitiva Vianco, 263 - Centro, Osasco - SP</p>
+            </div>
+
+            <div class="map-wrapper">
+                <iframe
+                    src="https://maps.google.com/maps?q=-23.5304655,-46.7754562&z=15&output=embed"
+                    width="100%"
+                    height="400"
+                    style="border:0;"
+                    allowfullscreen
+                    loading="lazy"
+                    title="Mapa de Localização Osasco Chic">
+                </iframe>
+            </div>
+
+        </div>
+    </section>
+
+</main>
+
+<footer class="footer">
+    <div class="container footer-grid">
+
+        <div class="footer-col">
+            <a href="#" class="logo">Osasco <span>Chic</span></a>
+            <p>A excelência em hambúrguer artesanal em Osasco SP.</p>
+        </div>
+
+        <div class="footer-col">
+            <h4>Endereço</h4>
+            <p>Rua Dona Primitiva Vianco, 263<br>Centro, Osasco - SP</p>
+        </div>
+
+        <div class="footer-col">
+            <h4>Contato</h4>
+            <p>WhatsApp: (11) 4565-0990</p>
+        </div>
+
+    </div>
+
+    <div class="footer-bottom">
+        <div class="container">
+            <p>&copy; 2026 Osasco Chic. Todos os direitos reservados.</p>
+        </div>
+    </div>
+</footer>
+
+<a href="https://wa.me/551145650990"
+   class="whatsapp-float"
+   target="_blank"
+   rel="noopener"
+   aria-label="Fale conosco pelo WhatsApp">
+    WhatsApp
+</a>
+
+<!-- CARRINHO -->
+<div class="cart-overlay" id="cartOverlay"></div>
+
+<div class="cart-drawer" id="cartDrawer">
+
+    <div class="drawer-header">
+        <h3>Seu Pedido</h3>
+        <button class="close-drawer" id="btnCloseCart">&times;</button>
+    </div>
+
+    <div class="drawer-body">
+
+        <div class="drawer-step active" id="stepCart">
+
+            <div class="cart-items-list" id="cartItemsList"></div>
+
+            <div class="cart-empty-msg" id="cartEmptyMsg">
+                <p>Seu carrinho está vazio.</p>
+                <a href="#cardapio" class="btn btn-sm btn-primary" id="btnGoMenu">
+                    Ver Cardápio
+                </a>
+            </div>
+
+            <div class="cart-footer-summary" id="cartFooterSummary">
+                <div class="summary-row">
+                    <span>Subtotal</span>
+                    <strong id="cartSubtotal">R$ 0,00</strong>
+                </div>
+
+                <button class="btn btn-primary w-100" id="btnProceedToCheckout">
+                    Continuar para Dados
+                </button>
+            </div>
+
+        </div>
+
+        <div class="drawer-step" id="stepCheckout">
+
+            <form id="checkoutForm">
+
+                <h4>1. Seus Dados e Entrega</h4>
+
+                <div class="form-group">
+                    <label for="customerName">Nome Completo *</label>
+                    <input type="text" id="customerName" required placeholder="Seu nome">
+                    <span class="error-msg" id="errName"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="customerPhone">WhatsApp (com DDD) *</label>
+                    <input type="text" id="customerPhone" required placeholder="(11) 99999-9999">
+                    <span class="error-msg" id="errPhone"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="orderType">Tipo de Pedido *</label>
+                    <select id="orderType">
+                        <option value="Entrega">Entrega em Domicílio</option>
+                        <option value="Retirada">Retirada no Local</option>
+                    </select>
+                </div>
+
+                <div id="deliveryFields">
+
+                    <div class="form-group">
+                        <label for="cep">CEP *</label>
+                        <input type="text" id="cep" placeholder="00000-000" maxlength="9">
+                        <span class="error-msg" id="errCep"></span>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group flex-2">
+                            <label for="addressStreet">Rua / Logradouro *</label>
+                            <input type="text" id="addressStreet" placeholder="Rua...">
+                        </div>
+
+                        <div class="form-group flex-1">
+                            <label for="addressNumber">Número *</label>
+                            <input type="text" id="addressNumber" placeholder="Nº">
+                            <span class="error-msg" id="errNumber"></span>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="addressComplement">Complemento</label>
+                        <input type="text" id="addressComplement" placeholder="Apto, Bloco...">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="addressNeighborhood">Bairro</label>
+                        <input type="text" id="addressNeighborhood" placeholder="Bairro">
+                    </div>
+
+                </div>
+
+                <div class="form-group">
+                    <label for="paymentMethod">Forma de Pagamento *</label>
+                    <select id="paymentMethod">
+                        <option value="Pix">Pix</option>
+                        <option value="Cartao na entrega">Cartão na Entrega</option>
+                        <option value="Dinheiro">Dinheiro</option>
+                    </select>
+                </div>
+
+                <div class="form-group" id="changeDiv" style="display:none;">
+                    <label for="changeFor">Troco para quanto?</label>
+                    <input type="text" id="changeFor" placeholder="Ex: R$ 50,00">
+                </div>
+
+                <div class="form-group">
+                    <label for="orderNotes">Observações do Pedido</label>
+                    <textarea id="orderNotes" rows="2" placeholder="Ex: Sem cebola, ponto da carne..."></textarea>
+                </div>
+
+                <div class="form-buttons">
+                    <button type="button" class="btn btn-outline" id="btnBackToCart">Voltar</button>
+                    <button type="button" class="btn btn-primary" id="btnReviewOrder">Revisar Resumo</button>
+                </div>
+
+            </form>
+        </div>
+
+        <div class="drawer-step" id="stepSummary">
+
+            <h4>2. Resumo do Pedido</h4>
+
+            <div class="summary-review-box" id="summaryReviewBox"></div>
+
+            <div class="form-buttons">
+                <button type="button" class="btn btn-outline" id="btnBackToCheckout">Editar Dados</button>
+                <button type="button" class="btn btn-primary" id="btnFinalPay">
+                    Pagar / Enviar Pedido
+                </button>
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+<!-- ACOMPANHAMENTO DO PEDIDO -->
+<div class="modal-overlay" id="orderTrackingOverlay">
+
+    <div class="modal-box order-tracking-box">
+
+        <button type="button" class="close-drawer" id="btnCloseTracking" aria-label="Fechar">
+            &times;
+        </button>
+
+        <span class="subtitle">OSASCO CHIC</span>
+
+        <h3>Seu Pedido</h3>
+
+        <p id="trackingEmpty">
+            Você ainda não possui um pedido ativo.
+        </p>
+
+        <div id="trackingContent" hidden>
+
+            <div class="tracking-order-info">
+                <span>Pedido</span>
+                <strong id="trackingOrderNumber">#0000</strong>
+            </div>
+
+            <div class="tracking-status" id="trackingStatus">
+                Aguardando confirmação
+            </div>
+
+            <div class="tracking-timeline">
+
+                <div class="tracking-step" data-status="recebido">
+                    <span class="tracking-dot"></span>
+                    <div>
+                        <strong>Pedido recebido</strong>
+                        <p>A hamburgueria recebeu seu pedido.</p>
+                    </div>
+                </div>
+
+                <div class="tracking-step" data-status="preparando">
+                    <span class="tracking-dot"></span>
+                    <div>
+                        <strong>Fazendo pedido</strong>
+                        <p>Seu pedido está sendo preparado.</p>
+                    </div>
+                </div>
+
+                <div class="tracking-step" data-status="enviado">
+                    <span class="tracking-dot"></span>
+                    <div>
+                        <strong>Enviando pedido</strong>
+                        <p>O motoboy está a caminho.</p>
+                    </div>
+                </div>
+
+                <div class="tracking-step" data-status="entregue">
+                    <span class="tracking-dot"></span>
+                    <div>
+                        <strong>Pedido entregue</strong>
+                        <p>Esperamos que aproveite!</p>
+                    </div>
+                </div>
+
+            </div>
+
+            <button class="btn btn-primary w-100" id="btnReceivedOrder" hidden>
+                Recebi o Pedido
+            </button>
+
+            <button class="btn btn-outline w-100" id="btnReviewOrderOpen" hidden>
+                Avaliar Pedido
+            </button>
+
+        </div>
+
+    </div>
+</div>
+
+<!-- AVALIAÇÃO -->
+<div class="modal-overlay" id="reviewModalOverlay">
+
+    <div class="modal-box">
+
+        <button type="button" class="close-drawer" id="btnCloseReview">
+            &times;
+        </button>
+
+        <span class="subtitle">SUA OPINIÃO É IMPORTANTE</span>
+        <h3>Avalie seu pedido</h3>
+
+        <form id="reviewForm">
+
+            <label>Sua nota</label>
+
+            <div class="review-stars" id="reviewStars">
+                <button type="button" data-stars="1" aria-label="1 estrela">★</button>
+                <button type="button" data-stars="2" aria-label="2 estrelas">★</button>
+                <button type="button" data-stars="3" aria-label="3 estrelas">★</button>
+                <button type="button" data-stars="4" aria-label="4 estrelas">★</button>
+                <button type="button" data-stars="5" aria-label="5 estrelas">★</button>
+            </div>
+
+            <input type="hidden" id="reviewRating" value="0">
+
+            <div class="form-group">
+                <label for="reviewDescription">Conte como foi sua experiência</label>
+                <textarea id="reviewDescription" rows="4" placeholder="Escreva sua avaliação..."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="reviewPhotos">Fotos do pedido</label>
+                <input type="file" id="reviewPhotos" accept="image/*" multiple>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100">
+                Enviar Avaliação
+            </button>
+
+        </form>
+    </div>
+</div>
+
+<!-- PAGAMENTO SIMULADO -->
+<div class="modal-overlay" id="paymentModalOverlay">
+
+    <div class="modal-box">
+
+        <h3>Pagamento de Teste</h3>
+
+        <p>
+            Esta é uma simulação. Nenhum valor real será cobrado.
+        </p>
+
+        <button class="btn btn-primary w-100" id="btnFakePayment">
+            Confirmar pagamento de teste
+        </button>
+
+        <button class="btn btn-outline w-100" id="btnSendWhatsappFinal">
+            Continuar pelo WhatsApp
+        </button>
+
+    </div>
+</div>
+
+<!-- BARRA MOBILE -->
+<div class="mobile-cart-bar" id="mobileCartBar">
+
+    <div class="mobile-cart-info">
+        <span id="mobileCartCount">0 itens</span>
+        <strong id="mobileCartTotal">R$ 0,00</strong>
+    </div>
+
+    <button class="btn btn-sm btn-primary" id="btnMobileViewCart">
+        Ver Carrinho
+    </button>
+
+</div>
+
+<script src="script.js"></script>
+
+</body>
+</html>

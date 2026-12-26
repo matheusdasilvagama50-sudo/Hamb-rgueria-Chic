@@ -47,7 +47,6 @@
 
 <body>
 
-    <!-- PROGRESSO DA PÁGINA -->
     <div id="scrollProgress" aria-hidden="true"></div>
 
     <!-- HEADER -->
@@ -71,7 +70,8 @@
 
             <div class="header-actions">
 
-                <button class="btn btn-outline hide-mobile"
+                <!-- CORRIGIDO: botão não fica mais escondido no mobile -->
+                <button class="btn btn-outline"
                     type="button"
                     id="btnMyOrder">
                     Meus pedidos
@@ -185,9 +185,7 @@
                 <div class="about-text" data-reveal>
                     <span class="subtitle">NOSSA ESSÊNCIA</span>
 
-                    <h2>
-                        O sabor está nos detalhes.
-                    </h2>
+                    <h2>O sabor está nos detalhes.</h2>
 
                     <p>
                         Na Osasco Chic, acreditamos que um bom hambúrguer
@@ -230,7 +228,6 @@
 
         <!-- EXPERIÊNCIA DO HAMBÚRGUER -->
         <section class="section burger-experience" id="experiencia-burger">
-
             <div class="container">
 
                 <div class="section-header text-center" data-reveal>
@@ -285,8 +282,7 @@
 
                     <div class="burger-ingredients">
 
-                        <article class="ingredient-card"
-                            data-burger-info="top-bun">
+                        <article class="ingredient-card" data-burger-info="top-bun">
                             <span class="ingredient-number">01</span>
                             <div>
                                 <h3>Pão artesanal</h3>
@@ -298,8 +294,7 @@
                             </div>
                         </article>
 
-                        <article class="ingredient-card"
-                            data-burger-info="lettuce">
+                        <article class="ingredient-card" data-burger-info="lettuce">
                             <span class="ingredient-number">02</span>
                             <div>
                                 <h3>Frescor</h3>
@@ -310,8 +305,7 @@
                             </div>
                         </article>
 
-                        <article class="ingredient-card"
-                            data-burger-info="tomato">
+                        <article class="ingredient-card" data-burger-info="tomato">
                             <span class="ingredient-number">03</span>
                             <div>
                                 <h3>Tomate</h3>
@@ -322,8 +316,7 @@
                             </div>
                         </article>
 
-                        <article class="ingredient-card"
-                            data-burger-info="cheese">
+                        <article class="ingredient-card" data-burger-info="cheese">
                             <span class="ingredient-number">04</span>
                             <div>
                                 <h3>Queijo especial</h3>
@@ -334,8 +327,7 @@
                             </div>
                         </article>
 
-                        <article class="ingredient-card"
-                            data-burger-info="patty">
+                        <article class="ingredient-card" data-burger-info="patty">
                             <span class="ingredient-number">05</span>
                             <div>
                                 <h3>Blend artesanal</h3>
@@ -346,8 +338,7 @@
                             </div>
                         </article>
 
-                        <article class="ingredient-card"
-                            data-burger-info="bottom-bun">
+                        <article class="ingredient-card" data-burger-info="bottom-bun">
                             <span class="ingredient-number">06</span>
                             <div>
                                 <h3>A base perfeita</h3>
@@ -371,7 +362,6 @@
 
         <!-- COMO FUNCIONA -->
         <section class="section how-it-works" id="como-funciona">
-
             <div class="container">
 
                 <div class="section-header text-center" data-reveal>
@@ -444,7 +434,6 @@
 
         <!-- CARDÁPIO -->
         <section class="section menu-section" id="cardapio">
-
             <div class="container">
 
                 <div class="section-header text-center" data-reveal>
@@ -457,33 +446,25 @@
                 </div>
 
                 <div class="category-filters" id="categoryFilters">
-                    <button class="filter-btn active"
-                        type="button"
-                        data-category="all">
+                    <button class="filter-btn active" type="button" data-category="all">
                         Todos
                     </button>
 
-                    <button class="filter-btn"
-                        type="button"
-                        data-category="Hambúrgueres">
+                    <button class="filter-btn" type="button" data-category="Hambúrgueres">
                         Hambúrgueres
                     </button>
 
-                    <button class="filter-btn"
-                        type="button"
-                        data-category="Acompanhamentos">
+                    <button class="filter-btn" type="button" data-category="Acompanhamentos">
                         Acompanhamentos
                     </button>
 
-                    <button class="filter-btn"
-                        type="button"
-                        data-category="Bebidas">
+                    <button class="filter-btn" type="button" data-category="Bebidas">
                         Bebidas
                     </button>
                 </div>
 
                 <div class="menu-grid" id="menuGrid">
-                    <!-- Os produtos serão carregados pelo JavaScript. -->
+                    <!-- Produtos carregados pelo JavaScript -->
                 </div>
 
                 <div class="menu-bottom-note">
@@ -497,7 +478,6 @@
 
         <!-- GALERIA -->
         <section class="section gallery-section" id="galeria">
-
             <div class="container">
 
                 <div class="section-header text-center" data-reveal>
@@ -510,7 +490,6 @@
                 </div>
 
                 <div class="gallery-grid">
-
                     <div class="gallery-item" data-reveal>
                         <div class="gallery-fallback">
                             Sabor que surpreende.
@@ -528,7 +507,6 @@
                             Feito para compartilhar.
                         </div>
                     </div>
-
                 </div>
 
             </div>
@@ -536,7 +514,6 @@
 
         <!-- AVALIAÇÕES -->
         <section class="section reviews-section" id="avaliacoes">
-
             <div class="container">
 
                 <div class="section-header text-center" data-reveal>
@@ -555,9 +532,7 @@
 
                     <strong>5,0</strong>
 
-                    <p>
-                        Avaliação destacada pelos clientes.
-                    </p>
+                    <p>Avaliação destacada pelos clientes.</p>
 
                     <span>OSASCO CHIC</span>
                 </div>
@@ -580,7 +555,6 @@
 
         <!-- FAQ -->
         <section class="section faq" id="faq">
-
             <div class="container">
 
                 <div class="section-header text-center" data-reveal>
@@ -595,13 +569,10 @@
                 <div class="faq-accordion">
 
                     <article class="faq-item">
-                        <button class="faq-question"
-                            type="button"
-                            aria-expanded="false">
+                        <button class="faq-question" type="button" aria-expanded="false">
                             Como faço meu pedido?
                             <span class="icon">+</span>
                         </button>
-
                         <div class="faq-answer">
                             <p>
                                 Escolha seus produtos no cardápio,
@@ -612,13 +583,10 @@
                     </article>
 
                     <article class="faq-item">
-                        <button class="faq-question"
-                            type="button"
-                            aria-expanded="false">
+                        <button class="faq-question" type="button" aria-expanded="false">
                             Posso pedir para retirar?
                             <span class="icon">+</span>
                         </button>
-
                         <div class="faq-answer">
                             <p>
                                 Sim. Você pode selecionar a opção
@@ -629,13 +597,10 @@
                     </article>
 
                     <article class="faq-item">
-                        <button class="faq-question"
-                            type="button"
-                            aria-expanded="false">
+                        <button class="faq-question" type="button" aria-expanded="false">
                             Como funciona a entrega?
                             <span class="icon">+</span>
                         </button>
-
                         <div class="faq-answer">
                             <p>
                                 Selecione entrega no checkout e
@@ -646,13 +611,10 @@
                     </article>
 
                     <article class="faq-item">
-                        <button class="faq-question"
-                            type="button"
-                            aria-expanded="false">
+                        <button class="faq-question" type="button" aria-expanded="false">
                             Como acompanho meu pedido?
                             <span class="icon">+</span>
                         </button>
-
                         <div class="faq-answer">
                             <p>
                                 Utilize o botão “Meus pedidos”
@@ -663,13 +625,10 @@
                     </article>
 
                     <article class="faq-item">
-                        <button class="faq-question"
-                            type="button"
-                            aria-expanded="false">
+                        <button class="faq-question" type="button" aria-expanded="false">
                             Como posso entrar em contato?
                             <span class="icon">+</span>
                         </button>
-
                         <div class="faq-answer">
                             <p>
                                 Você pode entrar em contato
@@ -686,15 +645,12 @@
 
         <!-- LOCALIZAÇÃO -->
         <section class="section location-section" id="localizacao">
-
             <div class="container">
 
                 <div class="section-header text-center" data-reveal>
                     <span class="subtitle">VENHA NOS CONHECER</span>
                     <h2>Estamos em Osasco.</h2>
-                    <p>
-                        Será um prazer receber você.
-                    </p>
+                    <p>Será um prazer receber você.</p>
                 </div>
 
                 <div class="location-grid">
@@ -747,7 +703,6 @@
 
     <!-- FOOTER -->
     <footer class="footer">
-
         <div class="container">
 
             <div class="footer-grid">
@@ -794,10 +749,9 @@
             </div>
 
         </div>
-
     </footer>
 
-    <!-- BOTÃO FLUTUANTE WHATSAPP -->
+    <!-- WHATSAPP FLUTUANTE -->
     <a href="https://wa.me/551145650990"
         class="whatsapp-float"
         target="_blank"
@@ -918,40 +872,27 @@
                 <form id="checkoutForm" novalidate>
 
                     <div class="checkout-group">
-                        <span class="checkout-group-title">
-                            Seus dados
-                        </span>
+                        <span class="checkout-group-title">Seus dados</span>
 
                         <div class="form-group">
                             <label for="customerName">Nome completo</label>
-                            <input
-                                type="text"
-                                id="customerName"
-                                name="customerName"
+                            <input type="text" id="customerName" name="customerName"
                                 placeholder="Como podemos te chamar?"
-                                autocomplete="name"
-                                required>
+                                autocomplete="name" required>
                             <small class="error-msg" id="errName"></small>
                         </div>
 
                         <div class="form-group">
                             <label for="customerPhone">WhatsApp</label>
-                            <input
-                                type="tel"
-                                id="customerPhone"
-                                name="customerPhone"
+                            <input type="tel" id="customerPhone" name="customerPhone"
                                 placeholder="(11) 99999-9999"
-                                autocomplete="tel"
-                                inputmode="tel"
-                                required>
+                                autocomplete="tel" inputmode="tel" required>
                             <small class="error-msg" id="errPhone"></small>
                         </div>
                     </div>
 
                     <div class="checkout-group">
-                        <span class="checkout-group-title">
-                            Como deseja receber?
-                        </span>
+                        <span class="checkout-group-title">Como deseja receber?</span>
 
                         <div class="form-group">
                             <label for="orderType">Modalidade</label>
@@ -965,24 +906,16 @@
 
                             <div class="form-group">
                                 <label for="cep">CEP</label>
-                                <input
-                                    type="text"
-                                    id="cep"
-                                    name="cep"
-                                    placeholder="00000-000"
-                                    inputmode="numeric"
+                                <input type="text" id="cep" name="cep"
+                                    placeholder="00000-000" inputmode="numeric"
                                     autocomplete="postal-code">
                                 <small class="error-msg" id="errCep"></small>
                             </div>
 
                             <div class="form-group">
                                 <label for="addressStreet">Rua / Avenida</label>
-                                <input
-                                    type="text"
-                                    id="addressStreet"
-                                    name="addressStreet"
-                                    placeholder="Nome da rua"
-                                    autocomplete="street-address">
+                                <input type="text" id="addressStreet" name="addressStreet"
+                                    placeholder="Nome da rua" autocomplete="street-address">
                                 <small class="error-msg" id="errStreet"></small>
                             </div>
 
@@ -990,20 +923,14 @@
 
                                 <div class="form-group flex-1">
                                     <label for="addressNumber">Número</label>
-                                    <input
-                                        type="text"
-                                        id="addressNumber"
-                                        name="addressNumber"
+                                    <input type="text" id="addressNumber" name="addressNumber"
                                         placeholder="Nº">
                                     <small class="error-msg" id="errNumber"></small>
                                 </div>
 
                                 <div class="form-group flex-2">
                                     <label for="addressComplement">Complemento</label>
-                                    <input
-                                        type="text"
-                                        id="addressComplement"
-                                        name="addressComplement"
+                                    <input type="text" id="addressComplement" name="addressComplement"
                                         placeholder="Apto, casa...">
                                 </div>
 
@@ -1011,10 +938,7 @@
 
                             <div class="form-group">
                                 <label for="addressNeighborhood">Bairro</label>
-                                <input
-                                    type="text"
-                                    id="addressNeighborhood"
-                                    name="addressNeighborhood"
+                                <input type="text" id="addressNeighborhood" name="addressNeighborhood"
                                     placeholder="Seu bairro">
                                 <small class="error-msg" id="errNeighborhood"></small>
                             </div>
@@ -1023,9 +947,7 @@
                     </div>
 
                     <div class="checkout-group">
-                        <span class="checkout-group-title">
-                            Pagamento
-                        </span>
+                        <span class="checkout-group-title">Pagamento</span>
 
                         <div class="form-group">
                             <label for="paymentMethod">Forma de pagamento</label>
@@ -1038,45 +960,29 @@
                             <small class="error-msg" id="errPayment"></small>
                         </div>
 
-                        <div class="form-group"
-                            id="changeDiv"
-                            style="display:none">
+                        <div class="form-group" id="changeDiv" style="display:none">
                             <label for="changeFor">Troco para quanto?</label>
-                            <input
-                                type="number"
-                                id="changeFor"
-                                name="changeFor"
-                                placeholder="Ex.: 50"
-                                min="0"
-                                step="0.01">
+                            <input type="number" id="changeFor" name="changeFor"
+                                placeholder="Ex.: 50" min="0" step="0.01">
                         </div>
                     </div>
 
                     <div class="checkout-group">
-                        <span class="checkout-group-title">
-                            Alguma observação?
-                        </span>
+                        <span class="checkout-group-title">Alguma observação?</span>
 
                         <div class="form-group">
                             <label for="orderNotes">Observações do pedido</label>
-                            <textarea
-                                id="orderNotes"
-                                name="orderNotes"
-                                rows="3"
-                                placeholder="Algum detalhe importante?"></textarea>
+                            <textarea id="orderNotes" name="orderNotes"
+                                rows="3" placeholder="Algum detalhe importante?"></textarea>
                         </div>
                     </div>
 
                     <div class="form-buttons">
-                        <button class="btn btn-outline"
-                            type="button"
-                            id="btnBackToCart">
+                        <button class="btn btn-outline" type="button" id="btnBackToCart">
                             Voltar
                         </button>
 
-                        <button class="btn btn-primary"
-                            type="button"
-                            id="btnReviewOrder">
+                        <button class="btn btn-primary" type="button" id="btnReviewOrder">
                             Revisar pedido
                         </button>
                     </div>
@@ -1107,15 +1013,11 @@
                 </div>
 
                 <div class="form-buttons summary-buttons">
-                    <button class="btn btn-outline"
-                        type="button"
-                        id="btnBackToCheckout">
+                    <button class="btn btn-outline" type="button" id="btnBackToCheckout">
                         Voltar
                     </button>
 
-                    <button class="btn btn-primary"
-                        type="button"
-                        id="btnFinalPay">
+                    <button class="btn btn-primary" type="button" id="btnFinalPay">
                         Confirmar pedido
                     </button>
                 </div>
@@ -1123,10 +1025,9 @@
             </section>
 
         </div>
-
     </aside>
 
-    <!-- MODAL DE PAGAMENTO SIMULADO -->
+    <!-- MODAL DE PAGAMENTO -->
     <div class="modal-overlay"
         id="paymentModalOverlay"
         role="dialog"
@@ -1135,20 +1036,14 @@
 
         <div class="modal-box payment-modal">
 
-            <button class="close-drawer"
-                id="btnClosePayment"
-                type="button"
-                aria-label="Fechar">
-                ×
-            </button>
+            <button class="close-drawer" id="btnClosePayment"
+                type="button" aria-label="Fechar">×</button>
 
             <div class="modal-symbol">✦</div>
 
             <span class="subtitle">AMBIENTE DE TESTE</span>
 
-            <h3 id="paymentModalTitle">
-                Tudo pronto!
-            </h3>
+            <h3 id="paymentModalTitle">Tudo pronto!</h3>
 
             <p>
                 Esta é uma simulação. Nenhum pagamento real
@@ -1161,20 +1056,15 @@
                 <small>Sem integração com banco ou gateway.</small>
             </div>
 
-            <button class="btn btn-primary w-100"
-                type="button"
-                id="btnFakePayment">
+            <button class="btn btn-primary w-100" type="button" id="btnFakePayment">
                 Confirmar pedido de teste
             </button>
 
-            <button class="btn btn-outline w-100"
-                type="button"
-                id="btnSendWhatsappFinal">
+            <button class="btn btn-outline w-100" type="button" id="btnSendWhatsappFinal">
                 Enviar pedido pelo WhatsApp
             </button>
 
         </div>
-
     </div>
 
     <!-- ACOMPANHAMENTO DO PEDIDO -->
@@ -1186,12 +1076,8 @@
 
         <div class="modal-box order-tracking-box">
 
-            <button class="close-drawer"
-                id="btnCloseTracking"
-                type="button"
-                aria-label="Fechar acompanhamento">
-                ×
-            </button>
+            <button class="close-drawer" id="btnCloseTracking"
+                type="button" aria-label="Fechar acompanhamento">×</button>
 
             <span class="subtitle">ACOMPANHAMENTO</span>
 
@@ -1219,8 +1105,7 @@
 
                 <div class="tracking-timeline">
 
-                    <div class="tracking-step"
-                        data-status="recebido">
+                    <div class="tracking-step" data-status="recebido">
                         <span class="tracking-dot"></span>
                         <div>
                             <strong>Pedido recebido</strong>
@@ -1228,8 +1113,7 @@
                         </div>
                     </div>
 
-                    <div class="tracking-step"
-                        data-status="preparando">
+                    <div class="tracking-step" data-status="preparando">
                         <span class="tracking-dot"></span>
                         <div>
                             <strong>Em preparação</strong>
@@ -1237,8 +1121,7 @@
                         </div>
                     </div>
 
-                    <div class="tracking-step"
-                        data-status="enviado">
+                    <div class="tracking-step" data-status="enviado">
                         <span class="tracking-dot"></span>
                         <div>
                             <strong>A caminho</strong>
@@ -1246,8 +1129,7 @@
                         </div>
                     </div>
 
-                    <div class="tracking-step"
-                        data-status="entregue">
+                    <div class="tracking-step" data-status="entregue">
                         <span class="tracking-dot"></span>
                         <div>
                             <strong>Entregue</strong>
@@ -1265,30 +1147,23 @@
                     </p>
 
                     <button class="btn btn-outline w-100"
-                        type="button"
-                        id="btnAdvanceTestStatus">
+                        type="button" id="btnAdvanceTestStatus">
                         Avançar status (teste)
                     </button>
                 </div>
 
                 <button class="btn btn-primary w-100"
-                    type="button"
-                    id="btnReceivedOrder"
-                    hidden>
+                    type="button" id="btnReceivedOrder" hidden>
                     Confirmar que recebi
                 </button>
 
                 <button class="btn btn-primary w-100"
-                    type="button"
-                    id="btnReviewOrderOpen"
-                    hidden>
+                    type="button" id="btnReviewOrderOpen" hidden>
                     Avaliar meu pedido
                 </button>
 
             </div>
-
         </div>
-
     </div>
 
     <!-- MODAL DE AVALIAÇÃO -->
@@ -1300,12 +1175,8 @@
 
         <div class="modal-box review-modal">
 
-            <button class="close-drawer"
-                id="btnCloseReview"
-                type="button"
-                aria-label="Fechar avaliação">
-                ×
-            </button>
+            <button class="close-drawer" id="btnCloseReview"
+                type="button" aria-label="Fechar avaliação">×</button>
 
             <span class="subtitle">SUA OPINIÃO IMPORTA</span>
 
@@ -1321,48 +1192,29 @@
                     <label>Sua avaliação</label>
 
                     <div class="review-stars" id="reviewStars">
-                        <button type="button" data-stars="1"
-                            aria-label="1 estrela"
-                            aria-pressed="false">★</button>
-                        <button type="button" data-stars="2"
-                            aria-label="2 estrelas"
-                            aria-pressed="false">★</button>
-                        <button type="button" data-stars="3"
-                            aria-label="3 estrelas"
-                            aria-pressed="false">★</button>
-                        <button type="button" data-stars="4"
-                            aria-label="4 estrelas"
-                            aria-pressed="false">★</button>
-                        <button type="button" data-stars="5"
-                            aria-label="5 estrelas"
-                            aria-pressed="false">★</button>
+                        <button type="button" data-stars="1" aria-label="1 estrela" aria-pressed="false">★</button>
+                        <button type="button" data-stars="2" aria-label="2 estrelas" aria-pressed="false">★</button>
+                        <button type="button" data-stars="3" aria-label="3 estrelas" aria-pressed="false">★</button>
+                        <button type="button" data-stars="4" aria-label="4 estrelas" aria-pressed="false">★</button>
+                        <button type="button" data-stars="5" aria-label="5 estrelas" aria-pressed="false">★</button>
                     </div>
 
-                    <input type="hidden"
-                        id="reviewRating"
-                        name="reviewRating"
-                        value="0">
+                    <input type="hidden" id="reviewRating" name="reviewRating" value="0">
                 </div>
 
                 <div class="form-group">
-                    <label for="reviewDescription">
-                        Conte um pouco mais
-                    </label>
+                    <label for="reviewDescription">Conte um pouco mais</label>
 
-                    <textarea
-                        id="reviewDescription"
+                    <textarea id="reviewDescription"
                         name="reviewDescription"
                         rows="4"
                         placeholder="O que você mais gostou?"></textarea>
                 </div>
 
                 <div class="form-group">
-                    <label for="reviewPhotos">
-                        Fotos (opcional)
-                    </label>
+                    <label for="reviewPhotos">Fotos (opcional)</label>
 
-                    <input
-                        type="file"
+                    <input type="file"
                         id="reviewPhotos"
                         name="reviewPhotos"
                         accept="image/*"
@@ -1374,15 +1226,13 @@
                     </small>
                 </div>
 
-                <button class="btn btn-primary w-100"
-                    type="submit">
+                <button class="btn btn-primary w-100" type="submit">
                     Enviar avaliação
                 </button>
 
             </form>
 
         </div>
-
     </div>
 
     <script src="script.js" defer></script>
